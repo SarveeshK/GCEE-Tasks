@@ -55,6 +55,8 @@ class AsyncLLMClient:
         }
         if "gpt-oss" in self.model:
             kwargs["reasoning_effort"] = "low"
+        elif "qwen" in self.model:
+            kwargs["reasoning_effort"] = "none"
 
         response = await self._client.chat.completions.create(**kwargs)
         content = (response.choices[0].message.content or "").strip()

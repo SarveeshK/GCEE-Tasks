@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 from typing import Sequence
 
 import faiss
@@ -16,7 +16,7 @@ class FaissVectorStore:
         self.index: faiss.IndexFlatIP | None = None
 
     def encode(
-        self, texts: Sequence[str], batch_size: int = 64, show_progress: bool = False
+        self, texts: Sequence[str], batch_size: int = 16, show_progress: bool = False
     ) -> np.ndarray:
         return self.embedder.encode(
             list(texts),
