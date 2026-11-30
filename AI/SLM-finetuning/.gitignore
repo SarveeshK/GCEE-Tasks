@@ -1,0 +1,5 @@
+
+models/
+data/eval/
+data/raw_pdfs/
+data/raw_qa/ogmp_raw_qa.jsonl
