@@ -1,4 +1,4 @@
-﻿from dataclasses import dataclass
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -16,7 +16,9 @@ class ModelPersonas:
         "(with exact variable definitions and units), measurement/detection methodologies, "
         "mitigation strategies, and regulatory/operational edge cases.\n"
         "3. NEVER use context-leak phrases such as 'according to the text', 'in this passage', "
-        "'the paper states', or 'in the excerpt'. Every question must read as a standalone domain question.\n"
+        "'the paper states', 'in the document', 'this study', 'the report', or 'in the excerpt', "
+        "and avoid ungrounded references like 'as shown in Fig./Table'. Every question and answer "
+        "must be self-contained, concise, and factually precise for closed-book training.\n"
         "4. Every number, formula, threshold, and technical claim in the answer MUST come verbatim "
         "from the provided excerpt. Never extrapolate or invent external values.\n"
         "5. Output ONLY a valid JSON array of objects with exact keys:\n"

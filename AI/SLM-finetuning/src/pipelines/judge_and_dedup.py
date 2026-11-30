@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 import argparse
 import asyncio
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from tqdm import tqdm
@@ -15,12 +17,16 @@ from src.core.llm_client import (
     classify_llm_error,
     print_active_models,
 )
-from src.core.vector_store import FaissVectorStore
 from src.prompts import PERSONAS
+
+if TYPE_CHECKING:
+    from src.core.vector_store import FaissVectorStore
 
 _DEFAULT_JUDGE_PROMPT = (
     "You are a strict technical QA reviewer. Given a SOURCE EXCERPT, a QUESTION, and an ANSWER, "
-    "verify that the answer is factually accurate, complete, and strictly grounded in the excerpt. "
+    "verify that the answer is factually accurate, concise, complete, and strictly grounded in the excerpt, "
+    "and that both the QUESTION and ANSWER are self-contained with zero context-leak phrases "
+    "(such as 'according to the text', 'in this passage', 'the paper/document/excerpt states'). "
     'Return ONLY valid JSON: {"pass": true/false, "score": 1-5, "reason": "short explanation"}'
 )
 
@@ -154,6 +160,8 @@ async def run(group: str, dedup_only: bool = False, list_models: bool = False) -
     if list_models:
         await print_active_models("judge", cfg.judge)
         return
+
+    from src.core.vector_store import FaissVectorStore
 
     raw_path = cfg.data_dir / "raw_qa" / f"{group}_raw_qa.jsonl"
     chunks_path = cfg.data_dir / "chunks" / f"{group}_chunks.jsonl"
