@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from typing import Any, Literal
 
-os.environ.setdefault("HF_HOME", r"S:\hf_cache")
+os.environ.setdefault("HF_HOME", r"S:\.cache\huggingface")
 
 import torch
 from fastapi import FastAPI, HTTPException, Query
@@ -85,6 +85,7 @@ class BenchmarkSample(BaseModel):
     ground_truth: str
     base_answer: str
     fine_tuned_answer: str
+    sample_metrics: list[RougeMetricRow]
 
 
 class BenchmarkResponse(BaseModel):
@@ -99,17 +100,21 @@ class BenchmarkResponse(BaseModel):
 class PredictRequest(BaseModel):
     question: str = Field(..., min_length=1)
     max_new_tokens: int = Field(default=256, ge=1, le=1024)
+    reference_answer: str | None = None
 
 
 class ModelOutput(BaseModel):
     answer: str
     latency_sec: float
+    word_count: int
 
 
 class PredictResponse(BaseModel):
     question: str
+    reference_answer: str | None
     base: ModelOutput
     fine_tuned: ModelOutput
+    rouge_metrics: list[RougeMetricRow] | None
 
 
 def _resolve_adapter_path() -> Path:
@@ -135,17 +140,44 @@ def _find_eval_file(filename: str) -> Path | None:
     return None
 
 
+_ROUGE_SCORER = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], use_stemmer=True)
+
+
 def _compute_rouge_averages(rows: list[dict[str, Any]], pred_key: str) -> dict[str, float]:
-    scorer = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], use_stemmer=True)
     totals = {"rouge1": 0.0, "rouge2": 0.0, "rougeL": 0.0}
     for row in rows:
         ref = str(row.get("reference_answer") or row.get("reference") or "")
         pred = str(row.get(pred_key) or row.get("prediction") or "")
-        scores = scorer.score(ref, pred)
+        scores = _ROUGE_SCORER.score(ref, pred)
         for key in totals:
             totals[key] += scores[key].fmeasure
     denom = max(len(rows), 1)
     return {key: val / denom for key, val in totals.items()}
+
+
+def _build_rouge_rows(ref: str, base_pred: str, ft_pred: str) -> list[RougeMetricRow]:
+    base_scores = _ROUGE_SCORER.score(ref, base_pred)
+    ft_scores = _ROUGE_SCORER.score(ref, ft_pred)
+    return [
+        RougeMetricRow(
+            metric=label,
+            base_model=f"{base_scores[key].fmeasure:.4f}",
+            fine_tuned_model=f"{ft_scores[key].fmeasure:.4f}",
+            delta=f"{ft_scores[key].fmeasure - base_scores[key].fmeasure:+.4f}",
+        )
+        for key, label in [("rouge1", "ROUGE-1"), ("rouge2", "ROUGE-2"), ("rougeL", "ROUGE-L")]
+    ]
+
+
+def _find_test_reference(question: str) -> str | None:
+    target = question.strip()
+    for row in _load_jsonl(STAGE_FILES["test"]):
+        msgs = row.get("messages", [])
+        user_msg = next((m.get("content", "") for m in msgs if m.get("role") == "user"), "")
+        if user_msg.strip() == target:
+            asst_msg = next((m.get("content", "") for m in msgs if m.get("role") == "assistant"), "")
+            return asst_msg.strip() or None
+    return None
 
 
 def _generate_answer(model: Any, tokenizer: Any, question: str, max_new_tokens: int) -> ModelOutput:
@@ -187,7 +219,7 @@ def _generate_answer(model: Any, tokenizer: Any, question: str, max_new_tokens: 
 
     new_tokens = gen_ids[0][input_ids.shape[-1] :]
     answer = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
-    return ModelOutput(answer=answer, latency_sec=latency_sec)
+    return ModelOutput(answer=answer, latency_sec=latency_sec, word_count=len(answer.split()))
 
 
 @asynccontextmanager
@@ -349,12 +381,16 @@ def benchmark(index: int = Query(default=0, ge=0)) -> BenchmarkResponse:
 
     b_row = base_rows[index]
     f_row = ft_rows[index]
+    ground_truth = str(b_row.get("reference_answer") or b_row.get("reference") or "")
+    base_answer = str(b_row.get("base_prediction") or b_row.get("prediction") or "")
+    ft_answer = str(f_row.get("finetuned_prediction") or f_row.get("prediction") or "")
     sample = BenchmarkSample(
         index=index,
         question=str(b_row.get("question", "")),
-        ground_truth=str(b_row.get("reference_answer") or b_row.get("reference") or ""),
-        base_answer=str(b_row.get("base_prediction") or b_row.get("prediction") or ""),
-        fine_tuned_answer=str(f_row.get("finetuned_prediction") or f_row.get("prediction") or ""),
+        ground_truth=ground_truth,
+        base_answer=base_answer,
+        fine_tuned_answer=ft_answer,
+        sample_metrics=_build_rouge_rows(ground_truth, base_answer, ft_answer),
     )
     return BenchmarkResponse(
         eval_files_found=True,
@@ -385,4 +421,12 @@ def predict(req: PredictRequest) -> PredictResponse:
         base_out = _generate_answer(model, tokenizer, question, req.max_new_tokens)
 
     ft_out = _generate_answer(model, tokenizer, question, req.max_new_tokens)
-    return PredictResponse(question=question, base=base_out, fine_tuned=ft_out)
+    ref_answer = (req.reference_answer or "").strip() or _find_test_reference(question)
+    rouge_rows = _build_rouge_rows(ref_answer, base_out.answer, ft_out.answer) if ref_answer else None
+    return PredictResponse(
+        question=question,
+        reference_answer=ref_answer,
+        base=base_out,
+        fine_tuned=ft_out,
+        rouge_metrics=rouge_rows,
+    )

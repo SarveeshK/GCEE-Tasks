@@ -29,20 +29,33 @@ def api_post(base_url: str, path: str, payload: dict, timeout: float = 120.0) ->
 
 
 @st.cache_data(ttl=60)
-def fetch_test_questions(base_url: str, test_count: int) -> list[str]:
+def fetch_test_samples(base_url: str, test_count: int) -> list[dict[str, str]]:
     limit = min(test_count, 15)
-    questions: list[str] = []
+    samples: list[dict[str, str]] = []
     for idx in range(limit):
         data = api_get(base_url, "/pipeline/sample", params={"stage": "test", "index": idx})
         msgs = data.get("record", {}).get("messages", [])
         user_msg = next((m.get("content", "") for m in msgs if m.get("role") == "user"), "")
+        asst_msg = next((m.get("content", "") for m in msgs if m.get("role") == "assistant"), "")
         if user_msg:
-            questions.append(user_msg)
-    return questions
+            samples.append({"question": user_msg, "reference_answer": asst_msg})
+    return samples
+
+
+def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
+    return [
+        {
+            "Metric": str(row["metric"]),
+            "Base Model": str(row["base_model"]),
+            "Fine-Tuned Model": str(row["fine_tuned_model"]),
+            "Delta": str(row["delta"]),
+        }
+        for row in rows
+    ]
 
 
 def render_header() -> None:
-    st.title("Closed-Book SLM Fine-Tuning (Qwen3-0.6B)")
+    st.title("SLM Fine-Tuning")
     st.caption(
         "Model: Qwen/Qwen3-0.6B (~600M params, ~0.5 GB INT4 / ~1.5 GB FP16) "
         "| Method: QLoRA SFT | Inference: Standalone (no runtime RAG)"
@@ -129,16 +142,15 @@ def render_benchmark_tab(api_url: str) -> None:
             "Showing recorded Colab sandbox scores."
         )
 
-    table_rows = [
-        {
-            "Metric": row["metric"],
-            "Base Model": row["base_model"],
-            "Fine-Tuned Model": row["fine_tuned_model"],
-            "Delta": row["delta"],
-        }
-        for row in bench["rouge_metrics"]
-    ]
-    st.table(table_rows)
+    metric_cols = st.columns(len(bench["rouge_metrics"]))
+    for col, row in zip(metric_cols, bench["rouge_metrics"]):
+        col.metric(
+            f"Fine-Tuned {row['metric']}",
+            row["fine_tuned_model"],
+            delta=None if row["delta"] == "Not recorded" else f"{row['delta']} vs Base",
+        )
+
+    st.table(format_metric_rows(bench["rouge_metrics"]))
 
     if bench["eval_files_found"] and bench["total_samples"] > 0:
         sample_idx = int(
@@ -165,12 +177,17 @@ def render_benchmark_tab(api_url: str) -> None:
             st.subheader("Fine-Tuned Model")
             st.write(sample["fine_tuned_answer"])
 
+        if sample.get("sample_metrics"):
+            st.caption("Per-question ROUGE metrics (Base vs. Fine-Tuned)")
+            st.table(format_metric_rows(sample["sample_metrics"]))
+
 
 def render_inference_tab(api_url: str, health: dict, stats: dict) -> None:
     st.caption("Side-by-side closed-book generation served by the FastAPI backend (Base vs. Fine-Tuned).")
 
-    test_questions = fetch_test_questions(api_url, stats["test"])
-    options = test_questions + ["Custom question"]
+    test_samples = fetch_test_samples(api_url, stats["test"])
+    ref_by_question = {item["question"]: item["reference_answer"] for item in test_samples}
+    options = [item["question"] for item in test_samples] + ["Custom question"]
     selected = st.selectbox("Select test prompt or enter custom question", options)
     default_prompt = "" if selected == "Custom question" else selected
     prompt = st.text_area("Question", value=default_prompt, height=100, key=f"prompt_{selected}")
@@ -189,23 +206,55 @@ def render_inference_tab(api_url: str, health: dict, stats: dict) -> None:
             st.info("Enter a question before generating.")
             return
 
+        payload = {
+            "question": prompt,
+            "max_new_tokens": 256,
+            "reference_answer": ref_by_question.get(prompt.strip()),
+        }
         try:
             with st.spinner("Running Base and Fine-Tuned inference via FastAPI..."):
-                result = api_post(api_url, "/predict", {"question": prompt, "max_new_tokens": 256})
+                result = api_post(api_url, "/predict", payload)
         except RuntimeError as exc:
             st.info(str(exc))
             return
 
+        base_res = result["base"]
+        ft_res = result["fine_tuned"]
+
         col_base, col_ft = st.columns(2)
         with col_base:
             st.subheader("Base Model")
-            st.write(result["base"]["answer"])
-            st.caption(f"Latency: {result['base']['latency_sec']:.2f} s")
+            st.write(base_res["answer"])
+            st.caption(f"Latency: {base_res['latency_sec']:.2f} s | Words: {base_res.get('word_count', 0)}")
 
         with col_ft:
             st.subheader("Fine-Tuned Model")
-            st.write(result["fine_tuned"]["answer"])
-            st.caption(f"Latency: {result['fine_tuned']['latency_sec']:.2f} s")
+            st.write(ft_res["answer"])
+            st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res.get('word_count', 0)}")
+
+        if result.get("reference_answer"):
+            st.subheader("Ground Truth Reference")
+            st.write(result["reference_answer"])
+
+        comparison_rows = [
+            {
+                "Metric": "Latency (s)",
+                "Base Model": f"{base_res['latency_sec']:.2f}",
+                "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}",
+                "Delta": f"{ft_res['latency_sec'] - base_res['latency_sec']:+.2f}",
+            },
+            {
+                "Metric": "Response Length (words)",
+                "Base Model": str(base_res.get("word_count", 0)),
+                "Fine-Tuned Model": str(ft_res.get("word_count", 0)),
+                "Delta": f"{ft_res.get('word_count', 0) - base_res.get('word_count', 0):+d}",
+            },
+        ]
+        if result.get("rouge_metrics"):
+            comparison_rows.extend(format_metric_rows(result["rouge_metrics"]))
+
+        st.subheader("Comparison Metrics")
+        st.table(comparison_rows)
 
 
 def main() -> None:
