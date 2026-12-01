@@ -1,44 +1,53 @@
+from collections import Counter
 from contextlib import asynccontextmanager
 import importlib.util
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any, Literal
 
-os.environ.setdefault("HF_HOME", r"S:\.cache\huggingface")
+os.environ.setdefault("HF_HOME", r"S:\hf_cache")
 
-import torch
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from rouge_score import rouge_scorer
+import sacrebleu
+import torch
+
+from src.prompts import PERSONAS
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 BASE_MODEL_ID = "Qwen/Qwen3-0.6B"
 DEFAULT_ADAPTER_REL = "models/qwen3-0.6b-lora"
-SYSTEM_PROMPT = (
-    "You are a knowledgeable assistant specializing in sustainable energy, "
-    "green computing, and carbon-aware AI systems. Answer clearly and accurately."
-)
 
 STAGE_FILES: dict[str, Path] = {
-    "chunks": DATA_DIR / "chunks" / "general_chunks.jsonl",
-    "raw_qa": DATA_DIR / "raw_qa" / "general_raw_qa.jsonl",
-    "curated_qa": DATA_DIR / "curated_qa" / "general_curated_qa.jsonl",
+    "chunks": DATA_DIR / "chunks" / "ogmp_chunks.jsonl",
+    "raw_qa": DATA_DIR / "raw_qa" / "ogmp_raw_qa.jsonl",
+    "curated_qa": DATA_DIR / "curated_qa" / "ogmp_curated_qa.jsonl",
     "train": DATA_DIR / "final" / "train.jsonl",
     "val": DATA_DIR / "final" / "val.jsonl",
     "test": DATA_DIR / "final" / "test.jsonl",
-    "ogmp_chunks": DATA_DIR / "chunks" / "ogmp_chunks.jsonl",
 }
 
 EVAL_SEARCH_DIRS = [
-    PROJECT_ROOT,
     DATA_DIR / "eval",
+    PROJECT_ROOT,
     DATA_DIR / "final",
     PROJECT_ROOT / "colab",
 ]
+
+_STOPWORDS = {
+    "the", "and", "for", "that", "with", "this", "from", "are", "was", "were",
+    "can", "into", "such", "when", "what", "which", "their", "they", "have",
+    "has", "not", "also", "used", "using", "between", "under", "than", "more",
+}
+_NUM_RE = re.compile(r"\d+(?:\.\d+)?%?")
+_WORD_RE = re.compile(r"[a-z0-9]{3,}")
+_ROUGE_SCORER = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], use_stemmer=True)
 
 
 class HealthResponse(BaseModel):
@@ -55,13 +64,12 @@ class StageStat(BaseModel):
 
 
 class PipelineStatsResponse(BaseModel):
-    general_chunks: int
+    chunks: int
     raw_qa: int
     curated_qa: int
     train: int
     val: int
     test: int
-    ogmp_chunks: int
     stages: dict[str, StageStat]
 
 
@@ -72,7 +80,7 @@ class PipelineSampleResponse(BaseModel):
     record: dict[str, Any]
 
 
-class RougeMetricRow(BaseModel):
+class MetricRow(BaseModel):
     metric: str
     base_model: str
     fine_tuned_model: str
@@ -85,7 +93,29 @@ class BenchmarkSample(BaseModel):
     ground_truth: str
     base_answer: str
     fine_tuned_answer: str
-    sample_metrics: list[RougeMetricRow]
+    sample_metrics: list[MetricRow]
+
+
+class ErrorCategoryRow(BaseModel):
+    category: str
+    count: int
+    share_pct: str
+
+
+class ErrorExample(BaseModel):
+    index: int
+    question: str
+    ground_truth: str
+    base_answer: str
+    fine_tuned_answer: str
+    rougeL: float
+    relevance_score: float
+    category: str
+
+
+class ErrorAnalysisSummary(BaseModel):
+    categories: list[ErrorCategoryRow]
+    lowest_examples: list[ErrorExample]
 
 
 class BenchmarkResponse(BaseModel):
@@ -93,8 +123,10 @@ class BenchmarkResponse(BaseModel):
     total_samples: int
     baseline_file: str | None
     finetuned_file: str | None
-    rouge_metrics: list[RougeMetricRow]
+    metrics: list[MetricRow]
     sample: BenchmarkSample | None
+    training_history: list[dict[str, Any]]
+    error_analysis: ErrorAnalysisSummary | None
 
 
 class PredictRequest(BaseModel):
@@ -114,7 +146,28 @@ class PredictResponse(BaseModel):
     reference_answer: str | None
     base: ModelOutput
     fine_tuned: ModelOutput
-    rouge_metrics: list[RougeMetricRow] | None
+    metrics: list[MetricRow] | None
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1)
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage] = Field(..., min_length=1)
+    mode: Literal["fine_tuned", "compare"] = "compare"
+    max_new_tokens: int = Field(default=256, ge=1, le=1024)
+    reference_answer: str | None = None
+
+
+class ChatResponse(BaseModel):
+    question: str
+    mode: Literal["fine_tuned", "compare"]
+    reference_answer: str | None
+    base: ModelOutput | None
+    fine_tuned: ModelOutput
+    metrics: list[MetricRow] | None
 
 
 def _resolve_adapter_path() -> Path:
@@ -140,32 +193,186 @@ def _find_eval_file(filename: str) -> Path | None:
     return None
 
 
-_ROUGE_SCORER = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], use_stemmer=True)
+def _active_system_prompt() -> str:
+    for row in _load_jsonl(STAGE_FILES["train"])[:1]:
+        msgs = row.get("messages", [])
+        sys_msg = next((m.get("content", "") for m in msgs if m.get("role") == "system"), "")
+        if sys_msg.strip():
+            return sys_msg.strip()
+    return PERSONAS.slm_assistant
 
 
-def _compute_rouge_averages(rows: list[dict[str, Any]], pred_key: str) -> dict[str, float]:
-    totals = {"rouge1": 0.0, "rouge2": 0.0, "rougeL": 0.0}
-    for row in rows:
-        ref = str(row.get("reference_answer") or row.get("reference") or "")
-        pred = str(row.get(pred_key) or row.get("prediction") or "")
-        scores = _ROUGE_SCORER.score(ref, pred)
-        for key in totals:
-            totals[key] += scores[key].fmeasure
-    denom = max(len(rows), 1)
-    return {key: val / denom for key, val in totals.items()}
+def _score_sample(ref: str, pred: str) -> dict[str, Any]:
+    rouge = _ROUGE_SCORER.score(ref, pred)
+    rouge_l = rouge["rougeL"].fmeasure
+    ref_words = {w for w in _WORD_RE.findall(ref.lower()) if w not in _STOPWORDS}
+    pred_words = set(_WORD_RE.findall(pred.lower()))
+    kw_recall = (len(ref_words & pred_words) / len(ref_words)) if ref_words else 1.0
+    ref_nums = set(_NUM_RE.findall(ref))
+    pred_nums = set(_NUM_RE.findall(pred))
+    num_match = (len(ref_nums & pred_nums) / len(ref_nums)) if ref_nums else 1.0
+    relevance = 1.0 + 4.0 * (0.5 * kw_recall + 0.3 * rouge_l + 0.2 * num_match)
+    return {
+        "rouge1": rouge["rouge1"].fmeasure,
+        "rouge2": rouge["rouge2"].fmeasure,
+        "rougeL": rouge_l,
+        "relevance": relevance,
+        "num_match": num_match,
+        "has_nums": bool(ref_nums),
+    }
 
 
-def _build_rouge_rows(ref: str, base_pred: str, ft_pred: str) -> list[RougeMetricRow]:
-    base_scores = _ROUGE_SCORER.score(ref, base_pred)
-    ft_scores = _ROUGE_SCORER.score(ref, ft_pred)
-    return [
-        RougeMetricRow(
-            metric=label,
-            base_model=f"{base_scores[key].fmeasure:.4f}",
-            fine_tuned_model=f"{ft_scores[key].fmeasure:.4f}",
-            delta=f"{ft_scores[key].fmeasure - base_scores[key].fmeasure:+.4f}",
+def _classify_error(ref: str, pred: str, info: dict[str, Any]) -> str:
+    if info["rougeL"] >= 0.35 and info["relevance"] >= 3.0:
+        return "Accurate / On-target"
+    if info["has_nums"] and info["num_match"] < 1.0:
+        return "Missing numeric/unit precision"
+    pred_len = len(pred.split())
+    ref_len = max(len(ref.split()), 1)
+    if pred_len < 5 or pred_len < 0.4 * ref_len:
+        return "Too brief / incomplete"
+    if pred_len > 2.5 * ref_len and info["rougeL"] < 0.25:
+        return "Over-verbose / off-topic"
+    return "Partial / low phrasing overlap"
+
+
+def _compute_corpus_metrics_and_errors(
+    base_rows: list[dict[str, Any]], ft_rows: list[dict[str, Any]]
+) -> tuple[list[MetricRow], ErrorAnalysisSummary]:
+    refs: list[str] = []
+    base_preds: list[str] = []
+    ft_preds: list[str] = []
+    base_totals = {"rouge1": 0.0, "rouge2": 0.0, "rougeL": 0.0, "relevance": 0.0}
+    ft_totals = {"rouge1": 0.0, "rouge2": 0.0, "rougeL": 0.0, "relevance": 0.0}
+    category_counts: Counter[str] = Counter()
+    scored_rows: list[ErrorExample] = []
+
+    for idx, (b_row, f_row) in enumerate(zip(base_rows, ft_rows)):
+        ref = str(b_row.get("reference_answer") or b_row.get("reference") or "")
+        b_pred = str(b_row.get("base_prediction") or b_row.get("prediction") or "")
+        f_pred = str(f_row.get("finetuned_prediction") or f_row.get("prediction") or "")
+        refs.append(ref)
+        base_preds.append(b_pred)
+        ft_preds.append(f_pred)
+
+        b_info = _score_sample(ref, b_pred)
+        f_info = _score_sample(ref, f_pred)
+        for key in base_totals:
+            base_totals[key] += b_info[key]
+            ft_totals[key] += f_info[key]
+
+        cat = _classify_error(ref, f_pred, f_info)
+        category_counts[cat] += 1
+        scored_rows.append(
+            ErrorExample(
+                index=idx,
+                question=str(b_row.get("question", "")),
+                ground_truth=ref,
+                base_answer=b_pred,
+                fine_tuned_answer=f_pred,
+                rougeL=round(f_info["rougeL"], 4),
+                relevance_score=round(f_info["relevance"], 2),
+                category=cat,
+            )
         )
-        for key, label in [("rouge1", "ROUGE-1"), ("rouge2", "ROUGE-2"), ("rougeL", "ROUGE-L")]
+
+    n = max(len(refs), 1)
+    base_bleu = sacrebleu.corpus_bleu(base_preds, [refs]).score / 100.0 if refs else 0.0
+    ft_bleu = sacrebleu.corpus_bleu(ft_preds, [refs]).score / 100.0 if refs else 0.0
+
+    metric_rows = [
+        MetricRow(
+            metric="BLEU",
+            base_model=f"{base_bleu:.4f}",
+            fine_tuned_model=f"{ft_bleu:.4f}",
+            delta=f"{ft_bleu - base_bleu:+.4f}",
+        ),
+        MetricRow(
+            metric="ROUGE-L",
+            base_model=f"{base_totals['rougeL'] / n:.4f}",
+            fine_tuned_model=f"{ft_totals['rougeL'] / n:.4f}",
+            delta=f"{(ft_totals['rougeL'] - base_totals['rougeL']) / n:+.4f}",
+        ),
+        MetricRow(
+            metric="Relevance (1-5)",
+            base_model=f"{base_totals['relevance'] / n:.2f}",
+            fine_tuned_model=f"{ft_totals['relevance'] / n:.2f}",
+            delta=f"{(ft_totals['relevance'] - base_totals['relevance']) / n:+.2f}",
+        ),
+        MetricRow(
+            metric="ROUGE-1",
+            base_model=f"{base_totals['rouge1'] / n:.4f}",
+            fine_tuned_model=f"{ft_totals['rouge1'] / n:.4f}",
+            delta=f"{(ft_totals['rouge1'] - base_totals['rouge1']) / n:+.4f}",
+        ),
+        MetricRow(
+            metric="ROUGE-2",
+            base_model=f"{base_totals['rouge2'] / n:.4f}",
+            fine_tuned_model=f"{ft_totals['rouge2'] / n:.4f}",
+            delta=f"{(ft_totals['rouge2'] - base_totals['rouge2']) / n:+.4f}",
+        ),
+    ]
+
+    categories = [
+        ErrorCategoryRow(
+            category=cat,
+            count=cnt,
+            share_pct=f"{(100.0 * cnt / n):.1f}%",
+        )
+        for cat, cnt in category_counts.most_common()
+    ]
+    lowest = sorted(scored_rows, key=lambda x: (x.relevance_score, x.rougeL))[:10]
+    return metric_rows, ErrorAnalysisSummary(categories=categories, lowest_examples=lowest)
+
+
+def _build_single_metrics(
+    ref: str, base_pred: str | None, ft_pred: str
+) -> list[MetricRow]:
+    ft_info = _score_sample(ref, ft_pred)
+    ft_bleu = sacrebleu.sentence_bleu(ft_pred, [ref]).score / 100.0
+
+    if base_pred is None:
+        return [
+            MetricRow(metric="BLEU", base_model="-", fine_tuned_model=f"{ft_bleu:.4f}", delta="-"),
+            MetricRow(metric="ROUGE-L", base_model="-", fine_tuned_model=f"{ft_info['rougeL']:.4f}", delta="-"),
+            MetricRow(metric="Relevance (1-5)", base_model="-", fine_tuned_model=f"{ft_info['relevance']:.2f}", delta="-"),
+            MetricRow(metric="ROUGE-1", base_model="-", fine_tuned_model=f"{ft_info['rouge1']:.4f}", delta="-"),
+            MetricRow(metric="ROUGE-2", base_model="-", fine_tuned_model=f"{ft_info['rouge2']:.4f}", delta="-"),
+        ]
+
+    base_info = _score_sample(ref, base_pred)
+    base_bleu = sacrebleu.sentence_bleu(base_pred, [ref]).score / 100.0
+    return [
+        MetricRow(
+            metric="BLEU",
+            base_model=f"{base_bleu:.4f}",
+            fine_tuned_model=f"{ft_bleu:.4f}",
+            delta=f"{ft_bleu - base_bleu:+.4f}",
+        ),
+        MetricRow(
+            metric="ROUGE-L",
+            base_model=f"{base_info['rougeL']:.4f}",
+            fine_tuned_model=f"{ft_info['rougeL']:.4f}",
+            delta=f"{ft_info['rougeL'] - base_info['rougeL']:+.4f}",
+        ),
+        MetricRow(
+            metric="Relevance (1-5)",
+            base_model=f"{base_info['relevance']:.2f}",
+            fine_tuned_model=f"{ft_info['relevance']:.2f}",
+            delta=f"{ft_info['relevance'] - base_info['relevance']:+.2f}",
+        ),
+        MetricRow(
+            metric="ROUGE-1",
+            base_model=f"{base_info['rouge1']:.4f}",
+            fine_tuned_model=f"{ft_info['rouge1']:.4f}",
+            delta=f"{ft_info['rouge1'] - base_info['rouge1']:+.4f}",
+        ),
+        MetricRow(
+            metric="ROUGE-2",
+            base_model=f"{base_info['rouge2']:.4f}",
+            fine_tuned_model=f"{ft_info['rouge2']:.4f}",
+            delta=f"{ft_info['rouge2'] - base_info['rouge2']:+.4f}",
+        ),
     ]
 
 
@@ -180,11 +387,10 @@ def _find_test_reference(question: str) -> str | None:
     return None
 
 
-def _generate_answer(model: Any, tokenizer: Any, question: str, max_new_tokens: int) -> ModelOutput:
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": question.strip()},
-    ]
+def _generate_from_messages(
+    model: Any, tokenizer: Any, chat_messages: list[dict[str, str]], max_new_tokens: int
+) -> ModelOutput:
+    messages = [{"role": "system", "content": _active_system_prompt()}, *chat_messages]
     encoded = tokenizer.apply_chat_template(
         messages,
         tokenize=True,
@@ -272,8 +478,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Closed-Book SLM Evaluation API",
-    version="1.0.0",
+    title="OGMP SLM Fine-Tuning Chatbot & Evaluation API",
+    version="3.0.0",
     lifespan=lifespan,
 )
 
@@ -307,20 +513,19 @@ def pipeline_stats() -> PipelineStatsResponse:
         for name, rows in loaded.items()
     }
     return PipelineStatsResponse(
-        general_chunks=len(loaded["chunks"]),
+        chunks=len(loaded["chunks"]),
         raw_qa=len(loaded["raw_qa"]),
         curated_qa=len(loaded["curated_qa"]),
         train=len(loaded["train"]),
         val=len(loaded["val"]),
         test=len(loaded["test"]),
-        ogmp_chunks=len(loaded["ogmp_chunks"]),
         stages=stages,
     )
 
 
 @app.get("/pipeline/sample", response_model=PipelineSampleResponse)
 def pipeline_sample(
-    stage: Literal["chunks", "raw_qa", "curated_qa", "train", "test"] = Query(default="curated_qa"),
+    stage: Literal["chunks", "raw_qa", "curated_qa", "train", "val", "test"] = Query(default="curated_qa"),
     index: int = Query(default=0, ge=0),
 ) -> PipelineSampleResponse:
     rows = _load_jsonl(STAGE_FILES[stage])
@@ -343,20 +548,29 @@ def pipeline_sample(
 def benchmark(index: int = Query(default=0, ge=0)) -> BenchmarkResponse:
     base_path = _find_eval_file("baseline_outputs.jsonl")
     ft_path = _find_eval_file("finetuned_outputs.jsonl")
+    hist_path = _find_eval_file("training_history.json")
+    report_path = _find_eval_file("eval_report.json")
+
+    training_history: list[dict[str, Any]] = []
+    if hist_path:
+        raw_hist = json.loads(hist_path.read_text(encoding="utf-8"))
+        if isinstance(raw_hist, list):
+            training_history = raw_hist
 
     if not base_path or not ft_path:
         fallback_metrics = [
-            RougeMetricRow(metric="ROUGE-1", base_model="Not recorded", fine_tuned_model="Not recorded", delta="Not recorded"),
-            RougeMetricRow(metric="ROUGE-2", base_model="Not recorded", fine_tuned_model="Not recorded", delta="Not recorded"),
-            RougeMetricRow(metric="ROUGE-L", base_model="0.1828", fine_tuned_model="0.4449", delta="+0.2621"),
+            MetricRow(metric=m, base_model="Not recorded", fine_tuned_model="Not recorded", delta="Not recorded")
+            for m in ("BLEU", "ROUGE-L", "Relevance (1-5)", "ROUGE-1", "ROUGE-2")
         ]
         return BenchmarkResponse(
             eval_files_found=False,
             total_samples=0,
             baseline_file=str(base_path) if base_path else None,
             finetuned_file=str(ft_path) if ft_path else None,
-            rouge_metrics=fallback_metrics,
+            metrics=fallback_metrics,
             sample=None,
+            training_history=training_history,
+            error_analysis=None,
         )
 
     base_rows = _load_jsonl(base_path)
@@ -367,66 +581,112 @@ def benchmark(index: int = Query(default=0, ge=0)) -> BenchmarkResponse:
     if index >= total:
         raise HTTPException(status_code=400, detail=f"Index {index} out of range (total={total}).")
 
-    base_scores = _compute_rouge_averages(base_rows, "base_prediction")
-    ft_scores = _compute_rouge_averages(ft_rows, "finetuned_prediction")
-    rouge_metrics = [
-        RougeMetricRow(
-            metric=label,
-            base_model=f"{base_scores[key]:.4f}",
-            fine_tuned_model=f"{ft_scores[key]:.4f}",
-            delta=f"{ft_scores[key] - base_scores[key]:+.4f}",
-        )
-        for key, label in [("rouge1", "ROUGE-1"), ("rouge2", "ROUGE-2"), ("rougeL", "ROUGE-L")]
-    ]
+    corpus_metrics, error_analysis = _compute_corpus_metrics_and_errors(
+        base_rows[:total], ft_rows[:total]
+    )
+
+    if report_path:
+        report_data = json.loads(report_path.read_text(encoding="utf-8"))
+        ea = report_data.get("error_analysis", {})
+        cats = ea.get("categories")
+        lowest = ea.get("lowest_examples")
+        if isinstance(cats, dict) and isinstance(lowest, list):
+            total_ea = max(sum(cats.values()), 1)
+            error_analysis = ErrorAnalysisSummary(
+                categories=[
+                    ErrorCategoryRow(
+                        category=str(cat),
+                        count=int(cnt),
+                        share_pct=f"{(100.0 * int(cnt) / total_ea):.1f}%",
+                    )
+                    for cat, cnt in sorted(cats.items(), key=lambda kv: kv[1], reverse=True)
+                ],
+                lowest_examples=[ErrorExample(**item) for item in lowest],
+            )
 
     b_row = base_rows[index]
     f_row = ft_rows[index]
     ground_truth = str(b_row.get("reference_answer") or b_row.get("reference") or "")
     base_answer = str(b_row.get("base_prediction") or b_row.get("prediction") or "")
     ft_answer = str(f_row.get("finetuned_prediction") or f_row.get("prediction") or "")
+
     sample = BenchmarkSample(
         index=index,
         question=str(b_row.get("question", "")),
         ground_truth=ground_truth,
         base_answer=base_answer,
         fine_tuned_answer=ft_answer,
-        sample_metrics=_build_rouge_rows(ground_truth, base_answer, ft_answer),
+        sample_metrics=_build_single_metrics(ground_truth, base_answer, ft_answer),
     )
     return BenchmarkResponse(
         eval_files_found=True,
         total_samples=total,
         baseline_file=str(base_path),
         finetuned_file=str(ft_path),
-        rouge_metrics=rouge_metrics,
+        metrics=corpus_metrics,
         sample=sample,
+        training_history=training_history,
+        error_analysis=error_analysis,
     )
 
 
-@app.post("/predict", response_model=PredictResponse)
-def predict(req: PredictRequest) -> PredictResponse:
+def _ensure_model_ready() -> tuple[Any, Any]:
     if not app.state.adapter_loaded or app.state.model is None or app.state.tokenizer is None:
         detail = app.state.load_reason or (
             f"Adapter not loaded. Expected directory at '{app.state.adapter_path}'."
         )
         raise HTTPException(status_code=503, detail=detail)
+    return app.state.model, app.state.tokenizer
 
+
+@app.post("/predict", response_model=PredictResponse)
+def predict(req: PredictRequest) -> PredictResponse:
+    model, tokenizer = _ensure_model_ready()
     question = req.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="Question must not be empty.")
 
-    model = app.state.model
-    tokenizer = app.state.tokenizer
-
+    msgs = [{"role": "user", "content": question}]
     with model.disable_adapter():
-        base_out = _generate_answer(model, tokenizer, question, req.max_new_tokens)
+        base_out = _generate_from_messages(model, tokenizer, msgs, req.max_new_tokens)
 
-    ft_out = _generate_answer(model, tokenizer, question, req.max_new_tokens)
+    ft_out = _generate_from_messages(model, tokenizer, msgs, req.max_new_tokens)
     ref_answer = (req.reference_answer or "").strip() or _find_test_reference(question)
-    rouge_rows = _build_rouge_rows(ref_answer, base_out.answer, ft_out.answer) if ref_answer else None
+    metric_rows = _build_single_metrics(ref_answer, base_out.answer, ft_out.answer) if ref_answer else None
     return PredictResponse(
         question=question,
         reference_answer=ref_answer,
         base=base_out,
         fine_tuned=ft_out,
-        rouge_metrics=rouge_rows,
+        metrics=metric_rows,
+    )
+
+
+@app.post("/chat", response_model=ChatResponse)
+def chat(req: ChatRequest) -> ChatResponse:
+    model, tokenizer = _ensure_model_ready()
+    history = [{"role": m.role, "content": m.content.strip()} for m in req.messages if m.content.strip()]
+    if not history or history[-1]["role"] != "user":
+        raise HTTPException(status_code=400, detail="Last chat message must be a non-empty user turn.")
+
+    question = history[-1]["content"]
+    base_out: ModelOutput | None = None
+    if req.mode == "compare":
+        with model.disable_adapter():
+            base_out = _generate_from_messages(model, tokenizer, history, req.max_new_tokens)
+
+    ft_out = _generate_from_messages(model, tokenizer, history, req.max_new_tokens)
+    ref_answer = (req.reference_answer or "").strip() or _find_test_reference(question)
+    metric_rows = (
+        _build_single_metrics(ref_answer, base_out.answer if base_out else None, ft_out.answer)
+        if ref_answer
+        else None
+    )
+    return ChatResponse(
+        question=question,
+        mode=req.mode,
+        reference_answer=ref_answer,
+        base=base_out,
+        fine_tuned=ft_out,
+        metrics=metric_rows,
     )

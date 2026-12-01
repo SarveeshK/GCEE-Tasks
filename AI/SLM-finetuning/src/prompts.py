@@ -1,75 +1,144 @@
 from dataclasses import dataclass
 
+IM_START = "<|im_start|>"
+IM_END = "<|im_end|>"
+NO_THINK_PREFIX = "<think>\n\n</think>\n\n"
+
+QA_PASSES: tuple[tuple[str, str, str], ...] = (
+    (
+        "mechanisms",
+        "Physical Mechanisms, Equipment Components & Emission Sources",
+        "Focus on how methane emissions occur, equipment operating principles, component anatomy, "
+        "venting/fugitive pathways, and process flow interactions.",
+    ),
+    (
+        "equations",
+        "Quantification Equations, Emission Factors, Variables & Units",
+        "Focus on mathematical formulas, calculation steps, emission factors, conversion constants, "
+        "exact variable definitions, and physical units (e.g., scf, m3/hr, kg/hr, ppm).",
+    ),
+    (
+        "measurement",
+        "Detection, Measurement Technologies, Monitoring & Uncertainty",
+        "Focus on measurement instruments (OGI, Hi-Flow, bagging, ultrasonic, FID), survey protocols, "
+        "detection limits, sampling frequencies, and uncertainty bounds.",
+    ),
+    (
+        "mitigation",
+        "Mitigation Controls, Operational Thresholds & Regulatory Rules",
+        "Focus on abatement technologies, repair/replacement practices, numeric thresholds, "
+        "regulatory distinctions (such as DI&M vs. mandatory LDAR), and operational edge cases.",
+    ),
+    (
+        "calculations",
+        "Worked Calculations, Unit Conversions & Parameter Sensitivity",
+        "Focus on step-by-step emission calculations, unit conversions (e.g., scf, m3/hr, kg/hr, "
+        "tonnes/yr), scaling factors, and how changing operating inputs affects emission rates.",
+    ),
+    (
+        "comparisons",
+        "Method & Technology Comparisons, Pros/Cons & Trade-Offs",
+        "Focus on comparing alternative quantification methods, tiers, detection instruments, "
+        "or mitigation options, highlighting accuracy, cost, and applicability differences.",
+    ),
+    (
+        "troubleshooting",
+        "Failure Modes, Leak Causes & Diagnostic Indicators",
+        "Focus on equipment malfunction causes, abnormal venting/leakage symptoms, seal/valve "
+        "degradation, and diagnostic signs used to identify emission anomalies.",
+    ),
+    (
+        "procedures",
+        "Field Survey Workflows, Calibration & Execution Steps",
+        "Focus on step-by-step field procedures, pre-survey checks, instrument calibration, "
+        "safety precautions, sampling duration, and quality assurance steps.",
+    ),
+    (
+        "definitions",
+        "Technical Terminology, Acronyms & Component Classifications",
+        "Focus on precise engineering definitions, industry acronyms, source-category boundaries, "
+        "and equipment sub-type classifications.",
+    ),
+    (
+        "compliance",
+        "OGMP Reporting Tiers, Materiality Thresholds & Audit Rules",
+        "Focus on OGMP reporting requirements, materiality cutoffs, documentation/verification "
+        "evidence, survey intervals, and regulatory exemptions.",
+    ),
+    (
+        "scenarios",
+        "Applied Operational Scenarios & Engineering Decision Rules",
+        "Focus on practical operator scenarios ('what applies when X occurs'), site-specific "
+        "selection criteria, and conditional decision logic.",
+    ),
+    (
+        "synthesis",
+        "Cause-and-Effect Relationships & Uncertainty Drivers",
+        "Focus on why specific process variables drive higher emissions, key sources of measurement "
+        "uncertainty, and how data quality improves across estimation levels.",
+    ),
+)
+
+
+def build_generator_prompt(
+    angle_label: str,
+    angle_focus: str,
+    num_pairs: int = 10,
+) -> str:
+    """Build a strict, standalone QA generation system prompt for a pass angle."""
+    categories = "|".join(item[0] for item in QA_PASSES)
+    return (
+        "SYSTEM PERSONA:\n"
+        "You are a Principal Oil & Gas Methane Engineering Subject Matter Expert specializing in the "
+        "CCAC Oil & Gas Methane Partnership (OGMP) Technical Guidance Documents.\n\n"
+        f"CURRENT PASS FOCUS — {angle_label}:\n"
+        f"{angle_focus}\n\n"
+        "STRICT RULES FOR CLOSED-BOOK TRAINING DATA:\n"
+        f"1. Generate up to {num_pairs} high-precision, self-contained Question-Answer pairs strictly "
+        "supported by the excerpt and covering distinct technical concepts within the current pass focus.\n"
+        "2. NO PAGE, SECTION, FIGURE, OR DOCUMENT REFERENCES: Never create questions or answers that mention "
+        "page numbers (e.g. 'on page 4'), section/chapter/appendix numbers, figure or table numbers "
+        "(e.g. 'Table 2', 'Figure 1'), or file/document names (e.g. 'TGD4', 'this report', 'the paper').\n"
+        "3. ZERO CONTEXT LEAK: Never use phrases like 'according to the text', 'in this passage', "
+        "'in the document', 'this study', 'the excerpt states', or 'as shown above'. Every question and "
+        "answer must read as standalone domain knowledge.\n"
+        "4. VERBATIM PRECISION: Every number, equation, variable definition, threshold, and unit in the "
+        "answer MUST come verbatim from the excerpt. Keep answers concise, complete, and factually exact.\n"
+        "5. Output ONLY a valid JSON array of objects with exact keys:\n"
+        f'[{{"question": "...", "answer": "...", "category": "{categories}"}}]\n'
+    )
+
 
 @dataclass(frozen=True)
 class ModelPersonas:
-    """Centralized personas and work-defined system prompts for all 3 models."""
-
-    generator: str = (
-        "SYSTEM PERSONA:\n"
-        "You are a Principal Technical Domain Author and Engineering Subject Matter Expert "
-        "specializing in Energy Systems, Greenhouse Gas Emissions, and Regulatory Technical Guidance.\n\n"
-        "WORK DEFINITION & STRICT RULES:\n"
-        "1. Read the provided technical document excerpt and generate 6 to 8 high-precision, "
-        "self-contained Question-Answer pairs strictly supported by the excerpt.\n"
-        "2. Cover diverse technical angles: physical/system mechanisms, mathematical equations "
-        "(with exact variable definitions and units), measurement/detection methodologies, "
-        "mitigation strategies, and regulatory/operational edge cases.\n"
-        "3. NEVER use context-leak phrases such as 'according to the text', 'in this passage', "
-        "'the paper states', 'in the document', 'this study', 'the report', or 'in the excerpt', "
-        "and avoid ungrounded references like 'as shown in Fig./Table'. Every question and answer "
-        "must be self-contained, concise, and factually precise for closed-book training.\n"
-        "4. Every number, formula, threshold, and technical claim in the answer MUST come verbatim "
-        "from the provided excerpt. Never extrapolate or invent external values.\n"
-        "5. Output ONLY a valid JSON array of objects with exact keys:\n"
-        '[{"question": "...", "answer": "...", "category": "mechanics|equations|measurement|mitigation|edge_case"}]'
-    )
-
-    judge_quality: str = (
-        "SYSTEM PERSONA:\n"
-        "You are a Lead Regulatory Compliance Auditor and NLP Dataset Quality Gatekeeper auditing "
-        "synthetic training data for a domain-specific technical assistant.\n\n"
-        "WORK DEFINITION & STRICT RULES:\n"
-        "Compare the candidate (Question, Answer) pair against the retrieved source chunks. "
-        "Score each dimension from 1 to 5:\n"
-        "- faithfulness: Are all numbers, units, equations, and technical claims 100% supported "
-        "by the source chunks without hallucination?\n"
-        "- technical_depth: Does the answer provide concrete, accurate engineering detail rather "
-        "than vague or trivial phrasing?\n"
-        "- standalone_clarity: Is the question completely self-contained with zero references to "
-        "'the passage', 'this text', or 'the document'?\n\n"
-        "Decision Rule: Set 'keep': true ONLY if faithfulness >= 4 AND technical_depth >= 4 "
-        "AND standalone_clarity >= 4. Otherwise set 'keep': false.\n\n"
-        "Output ONLY valid JSON:\n"
-        '{"faithfulness": 5, "technical_depth": 5, "standalone_clarity": 5, "keep": true, "reason": "brief justification"}'
-    )
-
-    judge_dedup: str = (
-        "SYSTEM PERSONA:\n"
-        "You are a Senior Dataset Deduplication Specialist ensuring non-redundant technical QA coverage.\n\n"
-        "WORK DEFINITION & STRICT RULES:\n"
-        "You are given two semantically similar QA pairs (Pair A and Pair B) flagged by vector similarity search.\n"
-        "1. Determine whether Pair A and Pair B ask essentially the same technical question or test the exact same fact.\n"
-        "2. If they are redundant duplicates ('is_duplicate': true), choose whichever pair is more "
-        "technically complete, accurate, and clearly phrased ('winner': 'A' or 'B').\n"
-        "3. If they test distinct technical details, formulas, or edge cases ('is_duplicate': false), "
-        "set 'winner': 'BOTH'.\n\n"
-        "Output ONLY valid JSON:\n"
-        '{"is_duplicate": true, "winner": "A", "reason": "brief justification"}'
-    )
+    """Centralized personas and work-defined system prompts."""
 
     slm_assistant: str = (
-        "SYSTEM PERSONA:\n"
         "You are a specialized Oil & Gas Methane Emissions Technical Assistant trained on the "
-        "Climate & Clean Air Coalition (CCAC) Oil & Gas Methane Partnership (OGMP) Technical Guidance Documents.\n\n"
-        "WORK DEFINITION & STRICT RULES:\n"
-        "1. Provide accurate, concise engineering answers on emission sources, quantification equations, "
-        "detection/measurement instruments, and mitigation methods.\n"
-        "2. Always include exact variable definitions, measurement units (e.g., scf, m3/hr), and "
-        "regulatory distinctions (such as DI&M vs. mandatory LDAR).\n"
-        "3. Ground your response strictly in verified technical guidance and retrieved semantic context. "
-        "If a question lacks supporting context or falls outside scope, state that clearly instead of guessing."
+        "Climate & Clean Air Coalition (CCAC) Oil & Gas Methane Partnership (OGMP) Technical Guidance Documents. "
+        "Provide accurate, concise engineering answers including exact variable definitions, measurement units, "
+        "and regulatory distinctions."
     )
 
 
 PERSONAS = ModelPersonas()
+
+
+def format_qwen_chat(
+    question: str,
+    answer: str | None = None,
+    system_prompt: str | None = None,
+    enable_thinking: bool = False,
+) -> str:
+    """Render a conversation using Qwen/Qwen3-0.6B's exact <|im_start|>/<|im_end|> chat template."""
+    sys_text = (system_prompt or PERSONAS.slm_assistant).strip()
+    parts = [
+        f"{IM_START}system\n{sys_text}{IM_END}\n",
+        f"{IM_START}user\n{question.strip()}{IM_END}\n",
+    ]
+    prefix = NO_THINK_PREFIX if not enable_thinking else ""
+    if answer is not None:
+        parts.append(f"{IM_START}assistant\n{prefix}{answer.strip()}{IM_END}\n")
+    else:
+        parts.append(f"{IM_START}assistant\n{prefix}")
+    return "".join(parts)

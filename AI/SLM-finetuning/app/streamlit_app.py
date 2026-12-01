@@ -5,7 +5,7 @@ DEFAULT_API_URL = "http://127.0.0.1:8000"
 UVICORN_CMD = ".\\.venv\\Scripts\\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000"
 
 STAGE_OPTIONS = {
-    "Chunks": "chunks",
+    "OGMP Chunks": "chunks",
     "Raw QA": "raw_qa",
     "Curated QA": "curated_qa",
     "Final Train Split": "train",
@@ -19,7 +19,7 @@ def api_get(base_url: str, path: str, params: dict | None = None, timeout: float
     return resp.json()
 
 
-def api_post(base_url: str, path: str, payload: dict, timeout: float = 120.0) -> dict:
+def api_post(base_url: str, path: str, payload: dict, timeout: float = 180.0) -> dict:
     resp = requests.post(f"{base_url.rstrip('/')}{path}", json=payload, timeout=timeout)
     if resp.status_code == 503:
         detail = resp.json().get("detail", "Model adapter is not loaded on the backend.")
@@ -54,38 +54,277 @@ def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
     ]
 
 
+def build_turn_metrics(
+    base_res: dict | None, ft_res: dict, extra_metrics: list[dict] | None
+) -> list[dict[str, str]]:
+    if base_res is None:
+        rows = [
+            {"Metric": "Latency (s)", "Base Model": "-", "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}", "Delta": "-"},
+            {"Metric": "Response Length (words)", "Base Model": "-", "Fine-Tuned Model": str(ft_res["word_count"]), "Delta": "-"},
+        ]
+    else:
+        rows = [
+            {
+                "Metric": "Latency (s)",
+                "Base Model": f"{base_res['latency_sec']:.2f}",
+                "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}",
+                "Delta": f"{ft_res['latency_sec'] - base_res['latency_sec']:+.2f}",
+            },
+            {
+                "Metric": "Response Length (words)",
+                "Base Model": str(base_res["word_count"]),
+                "Fine-Tuned Model": str(ft_res["word_count"]),
+                "Delta": f"{ft_res['word_count'] - base_res['word_count']:+d}",
+            },
+        ]
+    if extra_metrics:
+        rows.extend(format_metric_rows(extra_metrics))
+    return rows
+
+
 def render_header() -> None:
     st.title("SLM Fine-Tuning")
     st.caption(
-        "Model: Qwen/Qwen3-0.6B (~600M params, ~0.5 GB INT4 / ~1.5 GB FP16) "
-        "| Method: QLoRA SFT | Inference: Standalone (no runtime RAG)"
+        "Model: Qwen/Qwen3-0.6B (~600M params) | Method: QLoRA SFT (r=32, alpha=64, lr=1e-4) | Domain: OGMP 2.0 Methane Guidance"
     )
     st.code(
-        "Track A (Offline Data): PDFs -> Chunks + FAISS Grounding -> Groq QA Gen -> LLM Judge & Dedup -> JSONL Splits (80/10/10)\n"
-        "Track B (SLM Training): Qwen3-0.6B Base -> 3-Epoch QLoRA SFT -> Base vs. Fine-Tuned ROUGE Eval & Inference",
+        "Track A (OGMP Data): OGMP PDFs -> PyMuPDF 450w/75w Chunks -> 4-Pass Multi-Endpoint QA Gen -> Normalized Dedup -> 80/10/10 Splits\n"
+        "Track B (SLM Training): Base Eval -> QLoRA SFT -> Fine-Tuned Eval (BLEU, ROUGE-L, Relevance, Error Analysis) -> Chatbot UI",
         language="text",
     )
 
 
-def render_pipeline_tab(api_url: str, stats: dict) -> None:
-    st.caption("Overview of the offline data curation funnel and the 80/10/10 closed-book dataset splits.")
+def render_turn_response(turn: dict) -> None:
+    base_res = turn.get("base")
+    ft_res = turn["fine_tuned"]
 
-    cols = st.columns(5)
-    cols[0].metric("General chunks", f"{stats['general_chunks']:,}")
+    if base_res is not None:
+        col_base, col_ft = st.columns(2)
+        with col_base:
+            st.subheader("Base Model")
+            st.write(base_res["answer"])
+            st.caption(f"Latency: {base_res['latency_sec']:.2f} s | Words: {base_res['word_count']}")
+        with col_ft:
+            st.subheader("Fine-Tuned Model")
+            st.write(ft_res["answer"])
+            st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res['word_count']}")
+    else:
+        st.write(ft_res["answer"])
+        st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res['word_count']}")
+
+    if turn.get("reference_answer"):
+        st.caption(f"Ground Truth Reference: {turn['reference_answer']}")
+
+    st.table(build_turn_metrics(base_res, ft_res, turn.get("metrics")))
+
+
+def render_chatbot_tab(api_url: str, health: dict, stats: dict) -> None:
+    st.caption("Multi-turn OGMP 2.0 chatbot via FastAPI. Toggle Side-by-Side mode to compare Base vs. Fine-Tuned outputs.")
+
+    if "chat_turns" not in st.session_state:
+        st.session_state.chat_turns = []
+
+    adapter_loaded = bool(health.get("adapter_loaded"))
+    mode_label = st.sidebar.radio(
+        "Chat response mode",
+        ["Compare (Base vs. Fine-Tuned)", "Fine-Tuned Assistant Only"],
+    )
+    mode = "compare" if mode_label.startswith("Compare") else "fine_tuned"
+    if st.sidebar.button("Clear chat history"):
+        st.session_state.chat_turns = []
+        st.rerun()
+
+    test_samples = fetch_test_samples(api_url, stats["test"])
+    ref_by_question = {item["question"]: item["reference_answer"] for item in test_samples}
+
+    if test_samples:
+        sample_col, btn_col = st.columns([4, 1])
+        with sample_col:
+            picked = st.selectbox(
+                "Quick sample prompt (from test split)",
+                [item["question"] for item in test_samples],
+            )
+        with btn_col:
+            st.write("")
+            st.write("")
+            send_sample = st.button("Ask sample", disabled=not adapter_loaded)
+    else:
+        picked = ""
+        send_sample = False
+
+    if not adapter_loaded:
+        st.info(
+            f"Adapter is not loaded on backend (expected path: {health.get('adapter_path', 'models/qwen3-0.6b-lora')})."
+        )
+
+    for turn in st.session_state.chat_turns:
+        with st.chat_message("user"):
+            st.write(turn["question"])
+        with st.chat_message("assistant"):
+            render_turn_response(turn)
+
+    typed_prompt = st.chat_input("Ask an OGMP methane engineering question...", disabled=not adapter_loaded)
+    user_prompt = typed_prompt or (picked if send_sample else None)
+
+    if user_prompt and adapter_loaded:
+        with st.chat_message("user"):
+            st.write(user_prompt)
+
+        history_payload: list[dict[str, str]] = []
+        for turn in st.session_state.chat_turns[-4:]:
+            history_payload.append({"role": "user", "content": turn["question"]})
+            history_payload.append({"role": "assistant", "content": turn["fine_tuned"]["answer"]})
+        history_payload.append({"role": "user", "content": user_prompt})
+
+        payload = {
+            "messages": history_payload,
+            "mode": mode,
+            "max_new_tokens": 256,
+            "reference_answer": ref_by_question.get(user_prompt.strip()),
+        }
+        try:
+            with st.chat_message("assistant"):
+                with st.spinner("Generating response via FastAPI..."):
+                    res = api_post(api_url, "/chat", payload)
+                turn_record = {
+                    "question": res["question"],
+                    "base": res.get("base"),
+                    "fine_tuned": res["fine_tuned"],
+                    "reference_answer": res.get("reference_answer"),
+                    "metrics": res.get("metrics"),
+                }
+                render_turn_response(turn_record)
+            st.session_state.chat_turns.append(turn_record)
+        except RuntimeError as exc:
+            st.info(str(exc))
+
+
+def render_metrics_tab(api_url: str, bench: dict) -> None:
+    st.caption("Base Qwen3-0.6B vs. QLoRA fine-tuned evaluation metrics and training loss curves.")
+
+    if not bench["eval_files_found"]:
+        st.info(
+            "Evaluation artifacts (baseline_outputs.jsonl / finetuned_outputs.jsonl) are not present yet in data/eval/. "
+            "Run Colab training & export artifacts into data/eval/."
+        )
+
+    metric_cols = st.columns(len(bench["metrics"]))
+    for col, row in zip(metric_cols, bench["metrics"]):
+        col.metric(
+            f"Fine-Tuned {row['metric']}",
+            row["fine_tuned_model"],
+            delta=None if row["delta"] == "Not recorded" else f"{row['delta']} vs Base",
+        )
+
+    st.table(format_metric_rows(bench["metrics"]))
+
+    if bench.get("training_history"):
+        st.subheader("Training & Validation Loss")
+        chart_rows = [
+            {
+                "step": item.get("step", idx),
+                **({"train_loss": item["loss"]} if "loss" in item else {}),
+                **({"val_loss": item["eval_loss"]} if "eval_loss" in item else {}),
+            }
+            for idx, item in enumerate(bench["training_history"])
+            if "loss" in item or "eval_loss" in item
+        ]
+        if chart_rows:
+            st.line_chart(chart_rows, x="step")
+    else:
+        st.info("No training_history.json found in data/eval/ yet.")
+
+    if bench["eval_files_found"] and bench["total_samples"] > 0:
+        sample_idx = int(
+            st.number_input(
+                f"Test sample index (0 to {bench['total_samples'] - 1})",
+                min_value=0,
+                max_value=bench["total_samples"] - 1,
+                value=0,
+                step=1,
+            )
+        )
+        detail = api_get(api_url, "/benchmark", params={"index": sample_idx})
+        sample = detail["sample"]
+        st.write(f"Question: {sample['question']}")
+
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            st.subheader("Ground Truth")
+            st.write(sample["ground_truth"])
+        with c2:
+            st.subheader("Base Model")
+            st.write(sample["base_answer"])
+        with c3:
+            st.subheader("Fine-Tuned Model")
+            st.write(sample["fine_tuned_answer"])
+
+        if sample.get("sample_metrics"):
+            st.caption("Per-question metrics (Base vs. Fine-Tuned)")
+            st.table(format_metric_rows(sample["sample_metrics"]))
+
+
+def render_error_and_dataset_tab(api_url: str, stats: dict, bench: dict) -> None:
+    st.caption("Error analysis on held-out test predictions and OGMP dataset pipeline statistics.")
+
+    st.subheader("Error Analysis")
+    error_analysis = bench.get("error_analysis")
+    if error_analysis:
+        cat_rows = [
+            {
+                "Category": row["category"],
+                "Count": str(row["count"]),
+                "Share": str(row["share_pct"]),
+            }
+            for row in error_analysis["categories"]
+        ]
+        st.table(cat_rows)
+
+        lowest = error_analysis.get("lowest_examples", [])
+        if lowest:
+            err_idx = int(
+                st.number_input(
+                    f"Inspect low-scoring example (0 to {len(lowest) - 1})",
+                    min_value=0,
+                    max_value=len(lowest) - 1,
+                    value=0,
+                    step=1,
+                )
+            )
+            item = lowest[err_idx]
+            st.caption(
+                f"Test Index: {item['index']} | Category: {item['category']} | "
+                f"ROUGE-L: {item['rougeL']:.4f} | Relevance: {item['relevance_score']:.2f}/5.0"
+            )
+            st.write(f"Question: {item['question']}")
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                st.subheader("Ground Truth")
+                st.write(item["ground_truth"])
+            with c2:
+                st.subheader("Base Model")
+                st.write(item["base_answer"])
+            with c3:
+                st.subheader("Fine-Tuned Model")
+                st.write(item["fine_tuned_answer"])
+    else:
+        st.info("Error analysis will populate once eval_report.json or evaluation outputs are placed in data/eval/.")
+
+    st.subheader("OGMP Dataset Overview")
+    cols = st.columns(4)
+    cols[0].metric("OGMP chunks", f"{stats['chunks']:,}")
     cols[1].metric("Raw QA pairs", f"{stats['raw_qa']:,}")
     cols[2].metric("Curated QA pairs", f"{stats['curated_qa']:,}")
     cols[3].metric(
         "Final splits (train/val/test)",
         f"{stats['train']} / {stats['val']} / {stats['test']}",
     )
-    cols[4].metric("OGMP chunks ready", f"{stats['ogmp_chunks']:,}")
 
     funnel_rows = [
-        {"Stage": "1. PDF Chunking (general)", "Records": f"{stats['general_chunks']:,}", "Notes": "Word-window chunks from 10 general PDFs"},
-        {"Stage": "2. Raw QA Generation", "Records": f"{stats['raw_qa']:,}", "Notes": "Synthetic QA pairs generated per chunk"},
-        {"Stage": "3. Judge & Deduplication", "Records": f"{stats['curated_qa']:,}", "Notes": "Grounding filter, LLM audit, and FAISS dedup"},
-        {"Stage": "4. Final Splits (80/10/10)", "Records": f"{stats['train']} / {stats['val']} / {stats['test']}", "Notes": "Closed-book system + question + answer"},
-        {"Stage": "5. OGMP Chunks Ready", "Records": f"{stats['ogmp_chunks']:,}", "Notes": "Indexed chunks ready for OGMP QA generation"},
+        {"Stage": "1. OGMP PDF Chunking", "Records": f"{stats['chunks']:,}", "Notes": "PyMuPDF 450-word chunks (75-word overlap)"},
+        {"Stage": "2. Multi-Endpoint QA Gen", "Records": f"{stats['raw_qa']:,}", "Notes": "4-pass synthetic QA generation across endpoint pool"},
+        {"Stage": "3. Normalized Deduplication", "Records": f"{stats['curated_qa']:,}", "Notes": "Deterministic deduplication (no BGE/FAISS)"},
+        {"Stage": "4. Final Splits (80/10/10)", "Records": f"{stats['train']} / {stats['val']} / {stats['test']}", "Notes": "Qwen3 chat-formatted train/val/test splits"},
     ]
     st.table(funnel_rows)
 
@@ -132,133 +371,8 @@ def render_pipeline_tab(api_url: str, stats: dict) -> None:
     st.json(record)
 
 
-def render_benchmark_tab(api_url: str) -> None:
-    st.caption("Base Qwen3-0.6B vs. 3-epoch QLoRA fine-tuned model evaluated on the held-out test split.")
-
-    bench = api_get(api_url, "/benchmark", params={"index": 0})
-    if not bench["eval_files_found"]:
-        st.info(
-            "Local baseline_outputs.jsonl and finetuned_outputs.jsonl were not found on the backend. "
-            "Showing recorded Colab sandbox scores."
-        )
-
-    metric_cols = st.columns(len(bench["rouge_metrics"]))
-    for col, row in zip(metric_cols, bench["rouge_metrics"]):
-        col.metric(
-            f"Fine-Tuned {row['metric']}",
-            row["fine_tuned_model"],
-            delta=None if row["delta"] == "Not recorded" else f"{row['delta']} vs Base",
-        )
-
-    st.table(format_metric_rows(bench["rouge_metrics"]))
-
-    if bench["eval_files_found"] and bench["total_samples"] > 0:
-        sample_idx = int(
-            st.number_input(
-                f"Test sample index (0 to {bench['total_samples'] - 1})",
-                min_value=0,
-                max_value=bench["total_samples"] - 1,
-                value=0,
-                step=1,
-            )
-        )
-        detail = api_get(api_url, "/benchmark", params={"index": sample_idx})
-        sample = detail["sample"]
-        st.write(f"Question: {sample['question']}")
-
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.subheader("Ground Truth")
-            st.write(sample["ground_truth"])
-        with c2:
-            st.subheader("Base Model")
-            st.write(sample["base_answer"])
-        with c3:
-            st.subheader("Fine-Tuned Model")
-            st.write(sample["fine_tuned_answer"])
-
-        if sample.get("sample_metrics"):
-            st.caption("Per-question ROUGE metrics (Base vs. Fine-Tuned)")
-            st.table(format_metric_rows(sample["sample_metrics"]))
-
-
-def render_inference_tab(api_url: str, health: dict, stats: dict) -> None:
-    st.caption("Side-by-side closed-book generation served by the FastAPI backend (Base vs. Fine-Tuned).")
-
-    test_samples = fetch_test_samples(api_url, stats["test"])
-    ref_by_question = {item["question"]: item["reference_answer"] for item in test_samples}
-    options = [item["question"] for item in test_samples] + ["Custom question"]
-    selected = st.selectbox("Select test prompt or enter custom question", options)
-    default_prompt = "" if selected == "Custom question" else selected
-    prompt = st.text_area("Question", value=default_prompt, height=100, key=f"prompt_{selected}")
-
-    adapter_loaded = bool(health.get("adapter_loaded"))
-    generate_clicked = st.button("Generate", disabled=not adapter_loaded)
-
-    if not adapter_loaded:
-        st.info(
-            f"Adapter is not loaded on backend (expected path: {health.get('adapter_path', 'models/qwen3-0.6b-lora')})."
-        )
-        return
-
-    if generate_clicked:
-        if not prompt.strip():
-            st.info("Enter a question before generating.")
-            return
-
-        payload = {
-            "question": prompt,
-            "max_new_tokens": 256,
-            "reference_answer": ref_by_question.get(prompt.strip()),
-        }
-        try:
-            with st.spinner("Running Base and Fine-Tuned inference via FastAPI..."):
-                result = api_post(api_url, "/predict", payload)
-        except RuntimeError as exc:
-            st.info(str(exc))
-            return
-
-        base_res = result["base"]
-        ft_res = result["fine_tuned"]
-
-        col_base, col_ft = st.columns(2)
-        with col_base:
-            st.subheader("Base Model")
-            st.write(base_res["answer"])
-            st.caption(f"Latency: {base_res['latency_sec']:.2f} s | Words: {base_res.get('word_count', 0)}")
-
-        with col_ft:
-            st.subheader("Fine-Tuned Model")
-            st.write(ft_res["answer"])
-            st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res.get('word_count', 0)}")
-
-        if result.get("reference_answer"):
-            st.subheader("Ground Truth Reference")
-            st.write(result["reference_answer"])
-
-        comparison_rows = [
-            {
-                "Metric": "Latency (s)",
-                "Base Model": f"{base_res['latency_sec']:.2f}",
-                "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}",
-                "Delta": f"{ft_res['latency_sec'] - base_res['latency_sec']:+.2f}",
-            },
-            {
-                "Metric": "Response Length (words)",
-                "Base Model": str(base_res.get("word_count", 0)),
-                "Fine-Tuned Model": str(ft_res.get("word_count", 0)),
-                "Delta": f"{ft_res.get('word_count', 0) - base_res.get('word_count', 0):+d}",
-            },
-        ]
-        if result.get("rouge_metrics"):
-            comparison_rows.extend(format_metric_rows(result["rouge_metrics"]))
-
-        st.subheader("Comparison Metrics")
-        st.table(comparison_rows)
-
-
 def main() -> None:
-    st.set_page_config(page_title="SLM Fine-Tuning Demo", layout="wide")
+    st.set_page_config(page_title="OGMP SLM Fine-Tuning Chatbot", layout="wide")
     api_url = st.sidebar.text_input("FastAPI backend URL", value=DEFAULT_API_URL)
 
     render_header()
@@ -266,6 +380,7 @@ def main() -> None:
     try:
         health = api_get(api_url, "/health")
         stats = api_get(api_url, "/pipeline/stats")
+        bench = api_get(api_url, "/benchmark", params={"index": 0})
     except requests.RequestException:
         st.error(f"FastAPI backend is not reachable at {api_url}. Start it with: {UVICORN_CMD}")
         return
@@ -274,15 +389,15 @@ def main() -> None:
         f"Backend: {health['status']} | Device: {health['device']} | Adapter loaded: {health['adapter_loaded']}"
     )
 
-    tab_pipeline, tab_eval, tab_infer = st.tabs(
-        ["Pipeline & Dataset", "Evaluation Benchmark", "Live Inference"]
+    tab_chat, tab_metrics, tab_analysis = st.tabs(
+        ["OGMP Chatbot", "Metrics & Loss Curves", "Error Analysis & Dataset Overview"]
     )
-    with tab_pipeline:
-        render_pipeline_tab(api_url, stats)
-    with tab_eval:
-        render_benchmark_tab(api_url)
-    with tab_infer:
-        render_inference_tab(api_url, health, stats)
+    with tab_chat:
+        render_chatbot_tab(api_url, health, stats)
+    with tab_metrics:
+        render_metrics_tab(api_url, bench)
+    with tab_analysis:
+        render_error_and_dataset_tab(api_url, stats, bench)
 
 
 if __name__ == "__main__":

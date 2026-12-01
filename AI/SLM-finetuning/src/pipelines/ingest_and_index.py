@@ -1,11 +1,10 @@
-﻿import argparse
+import argparse
 from pathlib import Path
 from tqdm import tqdm
 
 from src.core.config import load_config
 from src.core.io_utils import write_jsonl
 from src.core.pdf_processor import chunk_pdf
-from src.core.vector_store import FaissVectorStore
 
 
 def run(pdf_dir: Path, group: str) -> None:
@@ -22,8 +21,6 @@ def run(pdf_dir: Path, group: str) -> None:
                 source_group=group,
                 chunk_size=cfg.chunk_size_words,
                 overlap=cfg.chunk_overlap_words,
-                min_page_words=cfg.min_page_words,
-                min_tail_words=cfg.min_tail_words,
             )
         )
 
@@ -31,15 +28,10 @@ def run(pdf_dir: Path, group: str) -> None:
     write_jsonl(chunks_path, (c.to_dict() for c in chunks))
     print(f"Saved {len(chunks)} chunks -> {chunks_path}")
 
-    store = FaissVectorStore(model_name=cfg.embed_model)
-    index_path = cfg.data_dir / "chunks" / f"{group}_faiss.index"
-    total = store.build_and_save([c.text for c in chunks], index_path)
-    print(f"Built FAISS index ({total} vectors on {store.device.upper()}) -> {index_path}")
-
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Chunk PDFs and build FAISS index.")
-    parser.add_argument("--pdf_dir", type=Path, default=Path("data/general_pdfs"))
-    parser.add_argument("--group", type=str, default="general")
+    parser = argparse.ArgumentParser(description="Extract text and chunk PDFs into JSONL.")
+    parser.add_argument("--pdf_dir", type=Path, default=Path("data/raw_pdfs/ogmp"))
+    parser.add_argument("--group", type=str, default="ogmp")
     args = parser.parse_args()
     run(args.pdf_dir, args.group)

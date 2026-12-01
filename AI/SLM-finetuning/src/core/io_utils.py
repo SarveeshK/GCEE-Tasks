@@ -1,6 +1,14 @@
-﻿import json
+import json
 from pathlib import Path
+import re
 from typing import Any, Iterable
+
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+def normalize_question(text: str) -> str:
+    """Deterministic question normalizer for zero-embedding duplicate detection."""
+    return _NON_ALNUM_RE.sub(" ", text.lower()).strip()
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:

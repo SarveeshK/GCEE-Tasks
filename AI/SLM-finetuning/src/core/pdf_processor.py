@@ -1,4 +1,4 @@
-﻿import re
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterator
@@ -31,11 +31,11 @@ def clean_page_text(raw_text: str) -> str:
     return _MULTI_SPACE_RE.sub(" ", _HYPHEN_BREAK_RE.sub(r"\1\2", joined)).strip()
 
 
-def iter_clean_pages(pdf_path: Path, min_words: int = 35) -> Iterator[tuple[int, str]]:
+def iter_clean_pages(pdf_path: Path) -> Iterator[tuple[int, str]]:
     with pymupdf.open(pdf_path) as doc:
         for page_idx, page in enumerate(doc, start=1):
             cleaned = clean_page_text(page.get_text("text"))
-            if len(cleaned.split()) >= min_words:
+            if cleaned:
                 yield page_idx, cleaned
 
 
@@ -44,21 +44,15 @@ def chunk_pdf(
     source_group: str,
     chunk_size: int = 450,
     overlap: int = 75,
-    min_page_words: int = 35,
-    min_tail_words: int = 45,
 ) -> list[DocumentChunk]:
     chunks: list[DocumentChunk] = []
     step = chunk_size - overlap
     chunk_idx = 0
 
-    for page_num, text in iter_clean_pages(pdf_path, min_words=min_page_words):
+    for page_num, text in iter_clean_pages(pdf_path):
         words = text.split()
         for start in range(0, len(words), step):
             window = words[start : start + chunk_size]
-            if len(window) < min_tail_words and chunks:
-                chunks[-1].text = f"{chunks[-1].text} {' '.join(window)}"
-                break
-
             chunk_idx += 1
             chunks.append(
                 DocumentChunk(
