@@ -188,7 +188,7 @@ async def run(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate multi-pass OGMP QA pairs across an API pool.")
     parser.add_argument("--group", type=str, default="ogmp")
-    parser.add_argument("--passes", type=int, default=12, help="Number of distinct angle passes per chunk (1-12).")
+    parser.add_argument("--passes", type=int, default=15, help="Number of distinct angle passes per chunk (1-15).")
     parser.add_argument("--pairs-per-pass", type=int, default=10, help="Target QA pairs requested per pass.")
     parser.add_argument("--target-qa", type=int, default=20000, help="Stop after collecting this many unique QAs.")
     parser.add_argument("--limit", type=int, default=None, help="Max chunks to process (for smoke tests).")

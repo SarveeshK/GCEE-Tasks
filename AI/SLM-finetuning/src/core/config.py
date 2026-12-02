@@ -24,7 +24,7 @@ class PipelineConfig:
     default_group: str = "ogmp"
     chunk_size_words: int = 450
     chunk_overlap_words: int = 75
-    qa_passes: int = 12
+    qa_passes: int = 15
     target_qa: int = 20000
     request_delay_sec: float = 3.0
     data_dir: Path = Path("data")

@@ -77,6 +77,24 @@ QA_PASSES: tuple[tuple[str, str, str], ...] = (
         "Focus on why specific process variables drive higher emissions, key sources of measurement "
         "uncertainty, and how data quality improves across estimation levels.",
     ),
+    (
+        "edge_cases",
+        "Boundary Conditions, Exceptions & Rare Operational Edge Cases",
+        "Focus on boundary conditions, intermittent/upset events, exemptions, low-bleed vs. high-bleed "
+        "thresholds, startup/shutdown exceptions, and unusual operating constraints.",
+    ),
+    (
+        "audit_verification",
+        "Audit Evidence, QA/QC Checks & Record-Keeping Requirements",
+        "Focus on data validation checks, calibration logs, verification evidence required for "
+        "credible OGMP reporting, reconciliation checks, and documentation standards.",
+    ),
+    (
+        "cross_tgd_mapping",
+        "Cross-Equipment Taxonomy, Source Mapping & System Integration",
+        "Focus on how emission sources map across equipment categories, upstream vs. midstream "
+        "boundaries, shared quantification principles, and how component inventories roll up.",
+    ),
 )
 
 
