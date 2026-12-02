@@ -5,3 +5,4 @@ data/raw_pdfs/
 data/raw_qa/ogmp_raw_qa.jsonl
 endpoints.json
 .env
+data/curated_qa/ogmp_curated_qa.jsonl
