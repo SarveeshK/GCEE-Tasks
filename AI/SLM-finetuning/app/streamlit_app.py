@@ -98,11 +98,6 @@ def render_header() -> None:
     st.caption(
         "Model: Qwen/Qwen3-0.6B (~600M params) | Method: QLoRA SFT (r=32, alpha=64, lr=1e-4) | Domain: OGMP 2.0 Methane Guidance"
     )
-    st.code(
-        "Track A (OGMP Data): OGMP PDFs -> PyMuPDF 450w/75w Chunks -> 4-Pass Multi-Endpoint QA Gen -> Normalized Dedup -> 80/10/10 Splits\n"
-        "Track B (SLM Training): Base Eval -> QLoRA SFT -> Fine-Tuned Eval (BLEU, ROUGE-L, Relevance, Error Analysis) -> Chatbot UI",
-        language="text",
-    )
 
 
 def render_turn_response(turn: dict) -> None:
@@ -135,10 +130,6 @@ def render_turn_response(turn: dict) -> None:
 
 
 def render_chatbot_tab(api_url: str, health: dict, stats: dict, eval_files_found: bool) -> None:
-    st.caption(
-        "Multi-turn OGMP 2.0 chatbot via FastAPI. Use Base Model Only to test pure Qwen3-0.6B against your QA pairs before fine-tuning."
-    )
-
     if "chat_turns" not in st.session_state:
         st.session_state.chat_turns = []
     if "sample_seed" not in st.session_state:
