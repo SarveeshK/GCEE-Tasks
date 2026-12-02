@@ -1,3 +1,5 @@
+import random
+
 import requests
 import streamlit as st
 
@@ -29,16 +31,23 @@ def api_post(base_url: str, path: str, payload: dict, timeout: float = 180.0) ->
 
 
 @st.cache_data(ttl=60)
-def fetch_test_samples(base_url: str, test_count: int) -> list[dict[str, str]]:
+def fetch_test_samples(base_url: str, test_count: int, seed: int = 42) -> list[dict[str, str]]:
     limit = min(test_count, 15)
+    if limit <= 0:
+        return []
+    indices = (
+        sorted(random.Random(seed).sample(range(test_count), limit))
+        if test_count > limit
+        else list(range(test_count))
+    )
     samples: list[dict[str, str]] = []
-    for idx in range(limit):
+    for idx in indices:
         data = api_get(base_url, "/pipeline/sample", params={"stage": "test", "index": idx})
         msgs = data.get("record", {}).get("messages", [])
         user_msg = next((m.get("content", "") for m in msgs if m.get("role") == "user"), "")
         asst_msg = next((m.get("content", "") for m in msgs if m.get("role") == "assistant"), "")
         if user_msg:
-            samples.append({"question": user_msg, "reference_answer": asst_msg})
+            samples.append({"index": str(idx), "question": user_msg, "reference_answer": asst_msg})
     return samples
 
 
@@ -55,28 +64,30 @@ def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
 
 
 def build_turn_metrics(
-    base_res: dict | None, ft_res: dict, extra_metrics: list[dict] | None
+    base_res: dict | None, ft_res: dict | None, extra_metrics: list[dict] | None
 ) -> list[dict[str, str]]:
-    if base_res is None:
-        rows = [
-            {"Metric": "Latency (s)", "Base Model": "-", "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}", "Delta": "-"},
-            {"Metric": "Response Length (words)", "Base Model": "-", "Fine-Tuned Model": str(ft_res["word_count"]), "Delta": "-"},
-        ]
-    else:
-        rows = [
-            {
-                "Metric": "Latency (s)",
-                "Base Model": f"{base_res['latency_sec']:.2f}",
-                "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}",
-                "Delta": f"{ft_res['latency_sec'] - base_res['latency_sec']:+.2f}",
-            },
-            {
-                "Metric": "Response Length (words)",
-                "Base Model": str(base_res["word_count"]),
-                "Fine-Tuned Model": str(ft_res["word_count"]),
-                "Delta": f"{ft_res['word_count'] - base_res['word_count']:+d}",
-            },
-        ]
+    rows = [
+        {
+            "Metric": "Latency (s)",
+            "Base Model": f"{base_res['latency_sec']:.2f}" if base_res is not None else "-",
+            "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}" if ft_res is not None else "-",
+            "Delta": (
+                f"{ft_res['latency_sec'] - base_res['latency_sec']:+.2f}"
+                if (base_res is not None and ft_res is not None)
+                else "-"
+            ),
+        },
+        {
+            "Metric": "Response Length (words)",
+            "Base Model": str(base_res["word_count"]) if base_res is not None else "-",
+            "Fine-Tuned Model": str(ft_res["word_count"]) if ft_res is not None else "-",
+            "Delta": (
+                f"{ft_res['word_count'] - base_res['word_count']:+d}"
+                if (base_res is not None and ft_res is not None)
+                else "-"
+            ),
+        },
+    ]
     if extra_metrics:
         rows.extend(format_metric_rows(extra_metrics))
     return rows
@@ -96,9 +107,9 @@ def render_header() -> None:
 
 def render_turn_response(turn: dict) -> None:
     base_res = turn.get("base")
-    ft_res = turn["fine_tuned"]
+    ft_res = turn.get("fine_tuned")
 
-    if base_res is not None:
+    if base_res is not None and ft_res is not None:
         col_base, col_ft = st.columns(2)
         with col_base:
             st.subheader("Base Model")
@@ -108,53 +119,99 @@ def render_turn_response(turn: dict) -> None:
             st.subheader("Fine-Tuned Model")
             st.write(ft_res["answer"])
             st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res['word_count']}")
-    else:
+    elif base_res is not None:
+        st.subheader("Base Model")
+        st.write(base_res["answer"])
+        st.caption(f"Latency: {base_res['latency_sec']:.2f} s | Words: {base_res['word_count']}")
+    elif ft_res is not None:
         st.write(ft_res["answer"])
         st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res['word_count']}")
 
     if turn.get("reference_answer"):
-        st.caption(f"Ground Truth Reference: {turn['reference_answer']}")
+        with st.expander("Ground Truth Reference", expanded=True):
+            st.write(turn["reference_answer"])
 
     st.table(build_turn_metrics(base_res, ft_res, turn.get("metrics")))
 
 
-def render_chatbot_tab(api_url: str, health: dict, stats: dict) -> None:
-    st.caption("Multi-turn OGMP 2.0 chatbot via FastAPI. Toggle Side-by-Side mode to compare Base vs. Fine-Tuned outputs.")
+def render_chatbot_tab(api_url: str, health: dict, stats: dict, eval_files_found: bool) -> None:
+    st.caption(
+        "Multi-turn OGMP 2.0 chatbot via FastAPI. Use Base Model Only to test pure Qwen3-0.6B against your QA pairs before fine-tuning."
+    )
 
     if "chat_turns" not in st.session_state:
         st.session_state.chat_turns = []
+    if "sample_seed" not in st.session_state:
+        st.session_state.sample_seed = 42
 
+    base_loaded = bool(health.get("base_loaded"))
     adapter_loaded = bool(health.get("adapter_loaded"))
+    mode_options = [
+        "Base Model Only",
+        "Compare (Base vs. Fine-Tuned)",
+        "Fine-Tuned Assistant Only",
+    ]
+    default_idx = 0 if (not adapter_loaded or not eval_files_found) else 1
     mode_label = st.sidebar.radio(
         "Chat response mode",
-        ["Compare (Base vs. Fine-Tuned)", "Fine-Tuned Assistant Only"],
+        mode_options,
+        index=default_idx,
     )
-    mode = "compare" if mode_label.startswith("Compare") else "fine_tuned"
+    mode_map = {
+        "Base Model Only": "base",
+        "Compare (Base vs. Fine-Tuned)": "compare",
+        "Fine-Tuned Assistant Only": "fine_tuned",
+    }
+    mode = mode_map[mode_label]
+    can_chat = base_loaded if mode == "base" else adapter_loaded
+
     if st.sidebar.button("Clear chat history"):
         st.session_state.chat_turns = []
         st.rerun()
 
-    test_samples = fetch_test_samples(api_url, stats["test"])
+    test_samples = fetch_test_samples(api_url, stats["test"], st.session_state.sample_seed)
     ref_by_question = {item["question"]: item["reference_answer"] for item in test_samples}
 
     if test_samples:
-        sample_col, btn_col = st.columns([4, 1])
+        sample_col, btn_col, shuffle_col = st.columns([4, 1, 1])
         with sample_col:
             picked = st.selectbox(
-                "Quick sample prompt (from test split)",
+                "Random test question (from data/final/test.jsonl)",
                 [item["question"] for item in test_samples],
             )
         with btn_col:
             st.write("")
             st.write("")
-            send_sample = st.button("Ask sample", disabled=not adapter_loaded)
+            send_sample = st.button("Ask sample", disabled=not can_chat)
+        with shuffle_col:
+            st.write("")
+            st.write("")
+            if st.button("Shuffle QA"):
+                st.session_state.sample_seed += 1
+                st.rerun()
     else:
         picked = ""
         send_sample = False
 
-    if not adapter_loaded:
+    if mode == "base" and not base_loaded:
+        reason = health.get("load_reason")
+        if reason:
+            st.warning(f"Base model (Qwen/Qwen3-0.6B) is not loaded on the backend: {reason}")
+        elif adapter_loaded and "base_loaded" not in health:
+            st.warning(
+                "An older backend instance is still running on port 8000 (missing 'base_loaded' in /health). "
+                "Restart uvicorn to load the updated backend."
+            )
+        else:
+            st.warning("Base model (Qwen/Qwen3-0.6B) is not loaded on the backend.")
+    elif mode != "base" and not adapter_loaded:
         st.info(
-            f"Adapter is not loaded on backend (expected path: {health.get('adapter_path', 'models/qwen3-0.6b-lora')})."
+            f"Adapter is not loaded on backend (expected path: {health.get('adapter_path', 'models/qwen3-0.6b-lora')}). "
+            "Select 'Base Model Only' to test the pure base model."
+        )
+    elif mode == "base" and adapter_loaded and not eval_files_found:
+        st.info(
+            "Defaulted to 'Base Model Only' (disabling any attached adapter) because no new evaluation artifacts were found in data/eval/ yet."
         )
 
     for turn in st.session_state.chat_turns:
@@ -163,17 +220,27 @@ def render_chatbot_tab(api_url: str, health: dict, stats: dict) -> None:
         with st.chat_message("assistant"):
             render_turn_response(turn)
 
-    typed_prompt = st.chat_input("Ask an OGMP methane engineering question...", disabled=not adapter_loaded)
+    typed_prompt = st.chat_input("Ask an OGMP methane engineering question...", disabled=not can_chat)
     user_prompt = typed_prompt or (picked if send_sample else None)
 
-    if user_prompt and adapter_loaded:
+    if user_prompt and can_chat:
         with st.chat_message("user"):
             st.write(user_prompt)
 
         history_payload: list[dict[str, str]] = []
         for turn in st.session_state.chat_turns[-4:]:
+            asst_ans = (
+                turn["fine_tuned"]["answer"]
+                if (mode != "base" and turn.get("fine_tuned") is not None)
+                else (
+                    turn["base"]["answer"]
+                    if turn.get("base") is not None
+                    else (turn["fine_tuned"]["answer"] if turn.get("fine_tuned") is not None else "")
+                )
+            )
             history_payload.append({"role": "user", "content": turn["question"]})
-            history_payload.append({"role": "assistant", "content": turn["fine_tuned"]["answer"]})
+            if asst_ans:
+                history_payload.append({"role": "assistant", "content": asst_ans})
         history_payload.append({"role": "user", "content": user_prompt})
 
         payload = {
@@ -189,7 +256,7 @@ def render_chatbot_tab(api_url: str, health: dict, stats: dict) -> None:
                 turn_record = {
                     "question": res["question"],
                     "base": res.get("base"),
-                    "fine_tuned": res["fine_tuned"],
+                    "fine_tuned": res.get("fine_tuned"),
                     "reference_answer": res.get("reference_answer"),
                     "metrics": res.get("metrics"),
                 }
@@ -386,14 +453,14 @@ def main() -> None:
         return
 
     st.sidebar.caption(
-        f"Backend: {health['status']} | Device: {health['device']} | Adapter loaded: {health['adapter_loaded']}"
+        f"Backend: {health['status']} | Device: {health['device']} | Base: {health.get('base_loaded', False)} | Adapter: {health['adapter_loaded']}"
     )
 
     tab_chat, tab_metrics, tab_analysis = st.tabs(
         ["OGMP Chatbot", "Metrics & Loss Curves", "Error Analysis & Dataset Overview"]
     )
     with tab_chat:
-        render_chatbot_tab(api_url, health, stats)
+        render_chatbot_tab(api_url, health, stats, bool(bench.get("eval_files_found")))
     with tab_metrics:
         render_metrics_tab(api_url, bench)
     with tab_analysis:

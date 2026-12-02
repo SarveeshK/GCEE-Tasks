@@ -54,8 +54,10 @@ class HealthResponse(BaseModel):
     status: str
     device: str
     base_model: str
+    base_loaded: bool
     adapter_path: str
     adapter_loaded: bool
+    load_reason: str = ""
 
 
 class StageStat(BaseModel):
@@ -156,17 +158,17 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(..., min_length=1)
-    mode: Literal["fine_tuned", "compare"] = "compare"
+    mode: Literal["base", "fine_tuned", "compare"] = "compare"
     max_new_tokens: int = Field(default=256, ge=1, le=1024)
     reference_answer: str | None = None
 
 
 class ChatResponse(BaseModel):
     question: str
-    mode: Literal["fine_tuned", "compare"]
+    mode: Literal["base", "fine_tuned", "compare"]
     reference_answer: str | None
     base: ModelOutput | None
-    fine_tuned: ModelOutput
+    fine_tuned: ModelOutput | None = None
     metrics: list[MetricRow] | None
 
 
@@ -326,54 +328,42 @@ def _compute_corpus_metrics_and_errors(
 
 
 def _build_single_metrics(
-    ref: str, base_pred: str | None, ft_pred: str
+    ref: str, base_pred: str | None, ft_pred: str | None
 ) -> list[MetricRow]:
-    ft_info = _score_sample(ref, ft_pred)
-    ft_bleu = sacrebleu.sentence_bleu(ft_pred, [ref]).score / 100.0
+    def _extract_scores(pred: str) -> dict[str, tuple[float, str]]:
+        info = _score_sample(ref, pred)
+        bleu = sacrebleu.sentence_bleu(pred, [ref]).score / 100.0
+        return {
+            "BLEU": (bleu, ".4f"),
+            "ROUGE-L": (info["rougeL"], ".4f"),
+            "Relevance (1-5)": (info["relevance"], ".2f"),
+            "ROUGE-1": (info["rouge1"], ".4f"),
+            "ROUGE-2": (info["rouge2"], ".4f"),
+        }
 
-    if base_pred is None:
-        return [
-            MetricRow(metric="BLEU", base_model="-", fine_tuned_model=f"{ft_bleu:.4f}", delta="-"),
-            MetricRow(metric="ROUGE-L", base_model="-", fine_tuned_model=f"{ft_info['rougeL']:.4f}", delta="-"),
-            MetricRow(metric="Relevance (1-5)", base_model="-", fine_tuned_model=f"{ft_info['relevance']:.2f}", delta="-"),
-            MetricRow(metric="ROUGE-1", base_model="-", fine_tuned_model=f"{ft_info['rouge1']:.4f}", delta="-"),
-            MetricRow(metric="ROUGE-2", base_model="-", fine_tuned_model=f"{ft_info['rouge2']:.4f}", delta="-"),
-        ]
+    base_vals = _extract_scores(base_pred) if base_pred is not None else None
+    ft_vals = _extract_scores(ft_pred) if ft_pred is not None else None
 
-    base_info = _score_sample(ref, base_pred)
-    base_bleu = sacrebleu.sentence_bleu(base_pred, [ref]).score / 100.0
-    return [
-        MetricRow(
-            metric="BLEU",
-            base_model=f"{base_bleu:.4f}",
-            fine_tuned_model=f"{ft_bleu:.4f}",
-            delta=f"{ft_bleu - base_bleu:+.4f}",
-        ),
-        MetricRow(
-            metric="ROUGE-L",
-            base_model=f"{base_info['rougeL']:.4f}",
-            fine_tuned_model=f"{ft_info['rougeL']:.4f}",
-            delta=f"{ft_info['rougeL'] - base_info['rougeL']:+.4f}",
-        ),
-        MetricRow(
-            metric="Relevance (1-5)",
-            base_model=f"{base_info['relevance']:.2f}",
-            fine_tuned_model=f"{ft_info['relevance']:.2f}",
-            delta=f"{ft_info['relevance'] - base_info['relevance']:+.2f}",
-        ),
-        MetricRow(
-            metric="ROUGE-1",
-            base_model=f"{base_info['rouge1']:.4f}",
-            fine_tuned_model=f"{ft_info['rouge1']:.4f}",
-            delta=f"{ft_info['rouge1'] - base_info['rouge1']:+.4f}",
-        ),
-        MetricRow(
-            metric="ROUGE-2",
-            base_model=f"{base_info['rouge2']:.4f}",
-            fine_tuned_model=f"{ft_info['rouge2']:.4f}",
-            delta=f"{ft_info['rouge2'] - base_info['rouge2']:+.4f}",
-        ),
-    ]
+    rows: list[MetricRow] = []
+    for name in ("BLEU", "ROUGE-L", "Relevance (1-5)", "ROUGE-1", "ROUGE-2"):
+        b_entry = base_vals[name] if base_vals else None
+        f_entry = ft_vals[name] if ft_vals else None
+        base_str = f"{b_entry[0]:{b_entry[1]}}" if b_entry else "-"
+        ft_str = f"{f_entry[0]:{f_entry[1]}}" if f_entry else "-"
+        delta_str = (
+            f"{f_entry[0] - b_entry[0]:+{b_entry[1]}}"
+            if (b_entry and f_entry)
+            else "-"
+        )
+        rows.append(
+            MetricRow(
+                metric=name,
+                base_model=base_str,
+                fine_tuned_model=ft_str,
+                delta=delta_str,
+            )
+        )
+    return rows
 
 
 def _find_test_reference(question: str) -> str | None:
@@ -435,25 +425,20 @@ async def lifespan(app: FastAPI):
 
     app.state.device = device
     app.state.adapter_path = str(adapter_path)
+    app.state.base_loaded = False
     app.state.adapter_loaded = False
     app.state.model = None
     app.state.tokenizer = None
     app.state.load_reason = ""
 
-    if not adapter_path.exists():
-        app.state.load_reason = (
-            f"LoRA adapter directory not found at '{adapter_path}'. "
-            "Running in data-only mode."
-        )
-    elif importlib.util.find_spec("peft") is None:
-        app.state.load_reason = (
-            "Python package 'peft' is not installed in the active environment. "
-            "Running in data-only mode."
-        )
-    else:
-        hf_cache = os.environ["HF_HOME"]
-        Path(hf_cache).mkdir(parents=True, exist_ok=True)
-        from peft import PeftModel
+    hf_cache = os.environ["HF_HOME"]
+    try:
+        try:
+            Path(hf_cache).mkdir(parents=True, exist_ok=True)
+        except OSError:
+            hf_cache = str(PROJECT_ROOT / ".hf_cache")
+            os.environ["HF_HOME"] = hf_cache
+            Path(hf_cache).mkdir(parents=True, exist_ok=True)
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         dtype = torch.float16 if device == "cuda" else torch.float32
@@ -463,13 +448,33 @@ async def lifespan(app: FastAPI):
             torch_dtype=dtype,
             cache_dir=hf_cache,
         )
-        model = PeftModel.from_pretrained(base_model, str(adapter_path))
-        model.to(device)
-        model.eval()
+        base_model.to(device)
+        base_model.eval()
 
         app.state.tokenizer = tokenizer
-        app.state.model = model
-        app.state.adapter_loaded = True
+        app.state.model = base_model
+        app.state.base_loaded = True
+
+        if not adapter_path.exists():
+            app.state.load_reason = (
+                f"LoRA adapter directory not found at '{adapter_path}'. "
+                "Running in base-model mode."
+            )
+        elif importlib.util.find_spec("peft") is None:
+            app.state.load_reason = (
+                "Python package 'peft' is not installed in the active environment. "
+                "Running in base-model mode."
+            )
+        else:
+            from peft import PeftModel
+
+            model = PeftModel.from_pretrained(base_model, str(adapter_path))
+            model.to(device)
+            model.eval()
+            app.state.model = model
+            app.state.adapter_loaded = True
+    except Exception as exc:
+        app.state.load_reason = f"Failed to load base model '{BASE_MODEL_ID}': {exc}"
 
     yield
 
@@ -497,8 +502,10 @@ def health() -> HealthResponse:
         status="ok",
         device=app.state.device,
         base_model=BASE_MODEL_ID,
+        base_loaded=app.state.base_loaded,
         adapter_path=app.state.adapter_path,
         adapter_loaded=app.state.adapter_loaded,
+        load_reason=app.state.load_reason,
     )
 
 
@@ -630,13 +637,30 @@ def benchmark(index: int = Query(default=0, ge=0)) -> BenchmarkResponse:
     )
 
 
+def _ensure_base_ready() -> tuple[Any, Any]:
+    if not app.state.base_loaded or app.state.model is None or app.state.tokenizer is None:
+        detail = app.state.load_reason or f"Base model '{BASE_MODEL_ID}' is not loaded."
+        raise HTTPException(status_code=503, detail=detail)
+    return app.state.model, app.state.tokenizer
+
+
 def _ensure_model_ready() -> tuple[Any, Any]:
-    if not app.state.adapter_loaded or app.state.model is None or app.state.tokenizer is None:
+    model, tokenizer = _ensure_base_ready()
+    if not app.state.adapter_loaded:
         detail = app.state.load_reason or (
             f"Adapter not loaded. Expected directory at '{app.state.adapter_path}'."
         )
         raise HTTPException(status_code=503, detail=detail)
-    return app.state.model, app.state.tokenizer
+    return model, tokenizer
+
+
+def _generate_base(
+    model: Any, tokenizer: Any, chat_messages: list[dict[str, str]], max_new_tokens: int
+) -> ModelOutput:
+    if app.state.adapter_loaded and hasattr(model, "disable_adapter"):
+        with model.disable_adapter():
+            return _generate_from_messages(model, tokenizer, chat_messages, max_new_tokens)
+    return _generate_from_messages(model, tokenizer, chat_messages, max_new_tokens)
 
 
 @app.post("/predict", response_model=PredictResponse)
@@ -647,9 +671,7 @@ def predict(req: PredictRequest) -> PredictResponse:
         raise HTTPException(status_code=400, detail="Question must not be empty.")
 
     msgs = [{"role": "user", "content": question}]
-    with model.disable_adapter():
-        base_out = _generate_from_messages(model, tokenizer, msgs, req.max_new_tokens)
-
+    base_out = _generate_base(model, tokenizer, msgs, req.max_new_tokens)
     ft_out = _generate_from_messages(model, tokenizer, msgs, req.max_new_tokens)
     ref_answer = (req.reference_answer or "").strip() or _find_test_reference(question)
     metric_rows = _build_single_metrics(ref_answer, base_out.answer, ft_out.answer) if ref_answer else None
@@ -664,19 +686,30 @@ def predict(req: PredictRequest) -> PredictResponse:
 
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest) -> ChatResponse:
-    model, tokenizer = _ensure_model_ready()
     history = [{"role": m.role, "content": m.content.strip()} for m in req.messages if m.content.strip()]
     if not history or history[-1]["role"] != "user":
         raise HTTPException(status_code=400, detail="Last chat message must be a non-empty user turn.")
 
     question = history[-1]["content"]
-    base_out: ModelOutput | None = None
-    if req.mode == "compare":
-        with model.disable_adapter():
-            base_out = _generate_from_messages(model, tokenizer, history, req.max_new_tokens)
-
-    ft_out = _generate_from_messages(model, tokenizer, history, req.max_new_tokens)
     ref_answer = (req.reference_answer or "").strip() or _find_test_reference(question)
+
+    if req.mode == "base":
+        model, tokenizer = _ensure_base_ready()
+        base_out = _generate_base(model, tokenizer, history, req.max_new_tokens)
+        ft_out: ModelOutput | None = None
+        metric_rows = _build_single_metrics(ref_answer, base_out.answer, None) if ref_answer else None
+        return ChatResponse(
+            question=question,
+            mode=req.mode,
+            reference_answer=ref_answer,
+            base=base_out,
+            fine_tuned=ft_out,
+            metrics=metric_rows,
+        )
+
+    model, tokenizer = _ensure_model_ready()
+    base_out = _generate_base(model, tokenizer, history, req.max_new_tokens) if req.mode == "compare" else None
+    ft_out = _generate_from_messages(model, tokenizer, history, req.max_new_tokens)
     metric_rows = (
         _build_single_metrics(ref_answer, base_out.answer if base_out else None, ft_out.answer)
         if ref_answer
