@@ -7,3 +7,7 @@ endpoints.json
 .env
 data/curated_qa/ogmp_curated_qa.jsonl
 .hf_cache/
+__pycache__/
+*.py[cod]
+outputs/
+adapters/

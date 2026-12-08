@@ -168,7 +168,7 @@ Alternatively, `.env` supports single-endpoint fallback via `GENERATOR_API_KEY`,
    - **Pre-training baseline:** Generates `baseline_outputs.jsonl` on up to `500` test samples (`MAX_EVAL_SAMPLES = 500`) and previews sample base QA outputs + baseline `BLEU` / `ROUGE` / `Relevance` metrics.
    - **QLoRA SFT hyperparameters:**
      - Base model: `unsloth/Qwen3-0.6B-unsloth-bnb-4bit` (`MAX_SEQ_LENGTH = 2048`)
-     - LoRA: `r = 32`, `lora_alpha = 64`, `lora_dropout = 0.05`, all 7 linear projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`)
+     - LoRA: `r = 16`, `lora_alpha = 32`, `lora_dropout = 0.05`, all 7 linear projections (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`)
      - Training: `num_train_epochs = 3`, `per_device_train_batch_size = 2`, `gradient_accumulation_steps = 8` (effective batch `16`), `learning_rate = 1e-4`, cosine LR schedule, `warmup_ratio = 0.05`, `optim = "adamw_8bit"`, `weight_decay = 0.01`, `eval_steps = 200`, `save_steps = 200`, `load_best_model_at_end = True` (`metric_for_best_model = "eval_loss"`)
      - Loss masking: `train_on_responses_only` (`<|im_start|>user\n` / `<|im_start|>assistant\n`)
    - **Export:** Downloads `/content/colab_slm_artifacts.zip`.
