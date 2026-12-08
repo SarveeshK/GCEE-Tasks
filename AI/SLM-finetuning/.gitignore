@@ -1,6 +1,7 @@
 
 models/
-data/eval/
+data/eval/*
+!data/eval/*.json
 data/raw_pdfs/
 data/raw_qa/ogmp_raw_qa.jsonl
 endpoints.json

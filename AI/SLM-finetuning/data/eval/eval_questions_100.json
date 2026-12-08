@@ -1,0 +1,802 @@
+[
+  {
+    "id": 1,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0021",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 12,
+    "question": "What is the measurable leak rate range of the high-volume sampler's thermal anemometer in both metric and imperial units?",
+    "ground_truth": "The measurable leak rate is 0.02 to 18 m3/hour (1 to 630 ft3/hour)."
+  },
+  {
+    "id": 2,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0021",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 12,
+    "question": "How does the high-volume sampler correct for ambient gas concentrations in its leak rate calculation?",
+    "ground_truth": "The reported accuracy is ±10 percent of the calculated leak rate, which corrects for background gas, when calibrated for the gas being measured."
+  },
+  {
+    "id": 3,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0021",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 12,
+    "question": "What type of battery powers the high-volume sampler and what is its approximate runtime?",
+    "ground_truth": "The device uses an intrinsically safe NiMH rechargeable battery pack with a runtime of approximately 4.5 hours."
+  },
+  {
+    "id": 4,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0021",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 12,
+    "question": "How is the thermal anemometer positioned within the high-volume sampler system?",
+    "ground_truth": "The thermal anemometer is inserted directly into the main sample line to monitor the mass flow rate of the sampled air-hydrocarbon gas mixture."
+  },
+  {
+    "id": 5,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0021",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 12,
+    "question": "What is the reported accuracy of the high-volume sampler when calibrated for the specific gas being measured?",
+    "ground_truth": "The reported accuracy is ±10 percent of the calculated leak rate."
+  },
+  {
+    "id": 6,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0021",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 12,
+    "question": "What specific property of the sampled mixture does the thermal anemometer monitor?",
+    "ground_truth": "The thermal anemometer monitors the mass flow rate of the sampled air-hydrocarbon gas mixture."
+  },
+  {
+    "id": 7,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0019",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 11,
+    "question": "What is the standard sizing rule for instrument air usage per control loop consisting of a pneumatic controller and a control valve?",
+    "ground_truth": "One cubic foot per minute (cfm) of instrument air for each control loop."
+  },
+  {
+    "id": 8,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0019",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 11,
+    "question": "How is the estimated volume of instrument air usage related to the total compressed air supply when using a membrane filter air dryer?",
+    "ground_truth": "The estimated volume of instrument air usage is 83 percent of the total compressed air supply, calculated by dividing the estimated air usage by 83 percent."
+  },
+  {
+    "id": 9,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0019",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 11,
+    "question": "Do desiccant dryers require an adjustment to the instrument air volume calculation due to air consumption?",
+    "ground_truth": "No, desiccant dryers do not consume air and therefore require no adjustment."
+  },
+  {
+    "id": 10,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0019",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 11,
+    "question": "List the five components required for the installation of an instrument air system to replace gas pneumatic controls.",
+    "ground_truth": "Instrument air compressor, power source for compressor, dehydrator or air dryer, weatherproof enclosure and piping, and volume tank."
+  },
+  {
+    "id": 11,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "What is the default methane emission factor in standard cubic meters per hour per compressor for an unmitigated centrifugal compressor with wet seals?",
+    "ground_truth": "60.6 scm/hour/compressor"
+  },
+  {
+    "id": 12,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "What are the standard conditions (temperature and pressure) at which the default emission factors for centrifugal compressors with wet seals are provided?",
+    "ground_truth": "20°C and 101.325 kPa"
+  },
+  {
+    "id": 13,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "What is the default methane emission factor in standard cubic feet per hour per compressor for an unmitigated centrifugal compressor with wet seals?",
+    "ground_truth": "2,140 scf/hour/compressor"
+  },
+  {
+    "id": 14,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "In Mitigation Option A, what is the recommended pressure range for operating the intermediate pressure disengagement vessel to recover entrained gas from seal oil?",
+    "ground_truth": "50 to 250 psig (3.5 to 17.5 kg/cm2)"
+  },
+  {
+    "id": 15,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "What operational requirement must be present at a site to implement the seal oil recovery option and utilize the separated gas?",
+    "ground_truth": "Onsite equipment such as a fuel gas system or a compressor with the appropriate capacity and suction pressure to receive separated gas"
+  },
+  {
+    "id": 16,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "What is the default methane emission factor in standard cubic meters per minute per compressor for an unmitigated centrifugal compressor with wet seals?",
+    "ground_truth": "1.01 scm/minute/compressor"
+  },
+  {
+    "id": 17,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0007",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 5,
+    "question": "What is the default methane emission factor in standard cubic feet per minute per compressor for an unmitigated centrifugal compressor with wet seals?",
+    "ground_truth": "35.7 scf/minute/compressor"
+  },
+  {
+    "id": 18,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "Under the CCAC OGMP framework, how is a reciprocating compressor configuration classified if its distance piece or packing case vents are vented to the atmosphere and rings are replaced only on a schedule that exceeds every 26,000 hours or three years?",
+    "ground_truth": "Unmitigated"
+  },
+  {
+    "id": 19,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "What is the classification of a reciprocating compressor configuration where distance piece or packing case vents are vented to the atmosphere, but rings are replaced at least every 26,000 hours or no less frequently than every three years?",
+    "ground_truth": "Mitigated"
+  },
+  {
+    "id": 20,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "If a Partner identifies and stops excessive leakage during maintenance, and the repair occurs between main engine overhauls, how is the leakage source classified?",
+    "ground_truth": "Mitigated"
+  },
+  {
+    "id": 21,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "In Option A for mitigated reciprocating compressor configurations, what specific periodic measurement practice is required around each rod seal, and what action is taken if excessive leakage is found?",
+    "ground_truth": "The Partner conducts periodic (annual) emissions measurement around each rod seal for excessive seal/packing leakage and replaces rings/rods on seals/packing found to be excessively leaking."
+  },
+  {
+    "id": 22,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "What equipment must be present on each rod distance piece or packing case in Option A for a reciprocating compressor configuration to be considered mitigated?",
+    "ground_truth": "A leak indicating device"
+  },
+  {
+    "id": 23,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "How are reciprocating compressor distance piece or rod packing vents handled in Option B to achieve a mitigated status?",
+    "ground_truth": "They are routed to recovery (e.g., vapor recovery unit, or VRU) or flare."
+  },
+  {
+    "id": 24,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "What does the term 'excessive' leakage refer to in the context of reciprocating compressor emissions, and what factors influence this definition?",
+    "ground_truth": "Leakage volumes/rates that are deemed to be significantly higher than what is typical for the design and operation of the compressor. The concept varies somewhat based upon the individual compressor type and operating conditions."
+  },
+  {
+    "id": 25,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "What are examples of possible malfunctions that Partners should evaluate regularly to ensure a mitigated reciprocating compressor configuration is functioning properly?",
+    "ground_truth": "Improper sealing of rod packing, unexpected rod or ring wear, or an extinguished receiving flare."
+  },
+  {
+    "id": 26,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "What specific maintenance frequencies are cited as examples that may differ depending on geographic location and types of maintenance for reciprocating compressors?",
+    "ground_truth": "4,000, 8,000, and 16,000 hours"
+  },
+  {
+    "id": 27,
+    "chunk_id": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD4-Reciprocating-Compressors_CCAC.pdf",
+    "page": 3,
+    "question": "How is a 'flare' defined in the context of the CCAC OGMP guidance for reciprocating compressors?",
+    "ground_truth": "A vertical combustion device using an open [flame]"
+  },
+  {
+    "id": 28,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "In a glycol dehydrator configuration that includes a flash tank, what is the specific pathway for the gas released from the flash tank if the system is designed to vent to atmosphere?",
+    "ground_truth": "The gas is vented to the atmosphere."
+  },
+  {
+    "id": 29,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "What are the primary components identified in the process flow of a glycol dehydrator system that includes a flash tank?",
+    "ground_truth": "The primary components are the Contactor, Flash Tank, Water Vapor Regenerator, and the Gas to Atmosphere pathway."
+  },
+  {
+    "id": 30,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "How does the configuration of a glycol dehydrator with an energy exchange pump differ from one equipped with a flash tank separator?",
+    "ground_truth": "The configuration with an energy exchange pump does not include a flash tank separator."
+  },
+  {
+    "id": 31,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "In a glycol dehydrator process flow, what is the function of the Water Vapor Regenerator?",
+    "ground_truth": "The Water Vapor Regenerator is a component in the process flow that handles water vapor, typically associated with the regeneration of the glycol."
+  },
+  {
+    "id": 32,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "What is the source of the technical information regarding glycol dehydrators with flash tanks vented to atmosphere?",
+    "ground_truth": "The information is adapted from the Natural Gas STAR Producers Technology Transfer Workshop held in Farmington, New Mexico, in May 2010, specifically from the presentation 'Natural Gas Dehydration' by the EPA."
+  },
+  {
+    "id": 33,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "In a glycol dehydrator system, what is the role of the Contactor?",
+    "ground_truth": "The Contactor is a component in the process flow where the natural gas interacts with the glycol for dehydration."
+  },
+  {
+    "id": 34,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "What type of emission pathway is associated with a glycol dehydrator that has a flash tank vented to atmosphere?",
+    "ground_truth": "The emission pathway is a vent to the atmosphere."
+  },
+  {
+    "id": 35,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "What is the difference in equipment between a glycol dehydrator with an energy exchange pump and one with a flash tank separator?",
+    "ground_truth": "The glycol dehydrator with an energy exchange pump lacks a flash tank separator, whereas the other configuration includes a flash tank."
+  },
+  {
+    "id": 36,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "What is the date of modification for the Technical Guidance Document regarding Glycol Dehydrators?",
+    "ground_truth": "The document was modified in April 2017."
+  },
+  {
+    "id": 37,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 8,
+    "question": "In the context of glycol dehydrators, what is the relationship between the Flash Tank and the Gas to Atmosphere pathway?",
+    "ground_truth": "The Flash Tank is connected to the Gas to Atmosphere pathway, allowing gas to be vented from the flash tank to the atmosphere."
+  },
+  {
+    "id": 38,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0022",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 12,
+    "question": "In the context of the referenced technical guidance, what is the specific configuration of the unstabilized hydrocarbon liquid storage tank described in the exhibit?",
+    "ground_truth": "Vented to the Atmosphere"
+  },
+  {
+    "id": 39,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0022",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 12,
+    "question": "What imaging technology is utilized in the exhibit to visualize the unstabilized hydrocarbon liquid storage tank?",
+    "ground_truth": "IR Camera"
+  },
+  {
+    "id": 40,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0022",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 12,
+    "question": "Which international organization is cited in the context of the 'Natural Gas STAR International' workshop held in Jakarta, Indonesia?",
+    "ground_truth": "20 US EPA"
+  },
+  {
+    "id": 41,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0022",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 12,
+    "question": "Who presented the overview of emission reduction best practices at the workshop in Jakarta, Indonesia?",
+    "ground_truth": "EPA"
+  },
+  {
+    "id": 42,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0022",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 12,
+    "question": "On what date was the 1st Asia Pacific Global Methane Initiative Oil & Gas Sector Workshop held in Jakarta, Indonesia?",
+    "ground_truth": "September 23, 2011"
+  },
+  {
+    "id": 43,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "What is the primary purpose of hydraulic fracturing in tight formation gas wells, and what material is typically used to maintain fracture conductivity?",
+    "ground_truth": "Hydraulic fracturing is used to increase well productivity in tight formations. The reservoir rock is fractured with very high pressure water containing a proppant, generally sand, which keeps the fractures 'propped open' after water pressure is reduced."
+  },
+  {
+    "id": 44,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "Why is the standard gas/liquid separator often unsuitable for the initial well completion step of hydraulically fractured gas wells?",
+    "ground_truth": "The gas/liquid separator installed for normal well flow is not designed for the high liquid flow rates and three-phase (gas, liquid, and sand) flow that occur during the initial well completion step."
+  },
+  {
+    "id": 45,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "What is the common practice for handling fluids during the initial well completion of hydraulically fractured gas wells, and what are the resulting emissions?",
+    "ground_truth": "A common practice is to produce the well to a pit or tanks where water, hydrocarbon liquids, and sand are captured, and slugs of gas are vented to the atmosphere or flared. This results in significant releases of natural gas and methane emissions."
+  },
+  {
+    "id": 46,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "What is the typical duration of well completions for hydraulically fractured gas wells?",
+    "ground_truth": "Completions can take anywhere from several hours to several weeks."
+  },
+  {
+    "id": 47,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "How does the OGMP recommend scheduling methane emission mitigation actions that require shut-downs of non-redundant equipment?",
+    "ground_truth": "Mitigation actions requiring shut-downs of non-redundant equipment or processes that would result in a stoppage of operations should be carried out during regularly scheduled maintenance activities, unless the Partner deems the corrective action worthy of an early or additional shut-down."
+  },
+  {
+    "id": 48,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "What types of operations are recognized by the OGMP as potentially containing the equipment and processes described in the technical guidance?",
+    "ground_truth": "The equipment and processes are found in a variety of oil and gas operations, including onshore, offshore, and remote operations."
+  },
+  {
+    "id": 49,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "What specific fluids are captured in pits or tanks during the well completion process for hydraulically fractured gas wells?",
+    "ground_truth": "Water, hydrocarbon liquids, and sand are captured in pits or tanks during the well completion process."
+  },
+  {
+    "id": 50,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0001",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 1,
+    "question": "What is the relationship between well completion and the commencement of production for natural gas wells?",
+    "ground_truth": "After initial drilling, all natural gas wells must undergo well completion before commencing production."
+  },
+  {
+    "id": 51,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "In a scenario involving a 30-HP electric rotary compressor delivering up to 200 Mscf of gas per day, what is the calculated annual gas savings value based on a gas price of $3 per Mscf and a 95% operating factor?",
+    "ground_truth": "The annual gas savings value is $104,800."
+  },
+  {
+    "id": 52,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "What is the formula used to calculate the annual O&M costs for electricity in the context of casinghead gas recovery projects?",
+    "ground_truth": "O&M = engine horsepower × operating factor × 8,760 hours/year × electricity cost."
+  },
+  {
+    "id": 53,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "What specific operational condition must be met when connecting low-pressure casinghead gas to a Vapor Recovery Unit (VRU) that also receives gas from higher-pressure sources, such as a dehydrator flash tank separator?",
+    "ground_truth": "Pressure regulators must be installed to manage the pressure difference at the VRU suction point."
+  },
+  {
+    "id": 54,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "Which type of well completion configuration is specifically identified as applicable for the mitigation option of connecting casinghead gas to a Vapor Recovery Unit (VRU)?",
+    "ground_truth": "Wells producing through tubing with packerless completions."
+  },
+  {
+    "id": 55,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "During the process of connecting casinghead gas to a VRU, what operational timing is recommended to minimize incremental production loss?",
+    "ground_truth": "The connection should be performed during well downtime."
+  },
+  {
+    "id": 56,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "What are the primary and secondary benefits associated with the implementation of casinghead gas recovery projects?",
+    "ground_truth": "The primary benefit is additional revenue from increased oil production. Secondary benefits include the sales of previously uncollected associated gas and the reduction in emissions."
+  },
+  {
+    "id": 57,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "Why is connecting casinghead gas to an existing Vapor Recovery Unit (VRU) considered convenient and cost-effective in terms of infrastructure requirements?",
+    "ground_truth": "It is convenient and cost-effective because only small-diameter piping and pressure regulators are required to join the vent to the VRU suction."
+  },
+  {
+    "id": 58,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "What is the total project cost and annual net savings for the example scenario involving a 30-HP electric rotary compressor, including capital, installation, O&M, and gas savings?",
+    "ground_truth": "The total project cost is $31,250 and the annual net savings is -$97,450 (indicating a net benefit of $97,450)."
+  },
+  {
+    "id": 59,
+    "chunk_id": "2017_OGMP-TGD9-Casinghead-venting_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD9-Casinghead-venting_CCAC.pdf",
+    "page": 6,
+    "question": "What is the design capacity utilization and operating factor assumed for the gas savings calculation in the example scenario where the gas value is $3/Mcf?",
+    "ground_truth": "The calculation assumes half of design capacity with a 95% operating factor."
+  },
+  {
+    "id": 60,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "Which specific detection and quantification equipment is listed for natural gas driven pneumatic controllers and pumps?",
+    "ground_truth": "The equipment listed for natural gas driven pneumatic controllers and pumps includes Optical leak Imaging, Calibrated Vent Bag, High volume sampler, Flow meter, and Laser leak detector."
+  },
+  {
+    "id": 61,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "List the detection and quantification equipment applicable to fugitive equipment and process leaks.",
+    "ground_truth": "The applicable equipment for fugitive equipment and process leaks includes Optical leak Imaging, Laser leak detector, Soap Bubble Screening, Organic Vapor Analysers (OVAs) and Toxic Vapor Analysers (TVAs), Acoustic Leak Detection, Calibrated Vent Bag, High volume sampler, Vane anemometer, Hotwire anemometer, Turbine meter, and Acoustic Detection Device (for through-valve leaks)."
+  },
+  {
+    "id": 62,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "Under what conditions should methane emission measurements be conducted to ensure validity?",
+    "ground_truth": "Measurements should be conducted with appropriately calibrated instruments and per the manufacturer instructions for conducting measurements, and should also be conducted in different operating conditions to the extent that those can affect emissions levels."
+  },
+  {
+    "id": 63,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "What statistical requirement is necessary when companies seek to generate Emission Factors for their operations using direct measurement?",
+    "ground_truth": "Direct measurement should be based on a statistically sound number of measurements and gas analyses to understand the content of methane and other valuable hydrocarbons."
+  },
+  {
+    "id": 64,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "What economic factors can be determined with greater certainty through the use of methane emission measurement?",
+    "ground_truth": "Measurement can contribute to greater certainty on emissions levels and economic costs and benefits, specifically the value of gas saved."
+  },
+  {
+    "id": 65,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "What is the primary purpose of the methane emissions detection and measurement equipment information provided to operators?",
+    "ground_truth": "The information is intended to inform operators interested in identifying and reducing methane emissions at various international oil and natural gas companies."
+  },
+  {
+    "id": 66,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "Is the compilation of methane emission measurement and detection equipment intended to be a comprehensive guide to all available equipment?",
+    "ground_truth": "No, the information is not intended to be a comprehensive guide to the available methane emission measurement and detection equipment, but rather a compilation of experiences and methodologies."
+  },
+  {
+    "id": 67,
+    "chunk_id": "2017_OGMP-Appendix-A_CCAC_c0004",
+    "source_file": "2017_OGMP-Appendix-A_CCAC.pdf",
+    "page": 3,
+    "question": "Which specific type of acoustic detection device is identified for use with through-valve leaks?",
+    "ground_truth": "An Acoustic Detection Device is identified for use with through-valve leaks."
+  },
+  {
+    "id": 68,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "What is the maximum methane flow rate threshold that defines a pneumatic controller as meeting the low-bleed standard?",
+    "ground_truth": "The low-bleed standard is defined as a methane flow rate of less than or equal to 6 standard cubic feet per hour (scfh) (0.17 standard cubic meter per hour (scmh))."
+  },
+  {
+    "id": 69,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "How should Partners handle the quantification of intermittent bleed devices compared to continuous high-bleed devices?",
+    "ground_truth": "Intermittent bleed devices are controlled and therefore do not need to be quantified, whereas continuous high-bleed devices require extrapolation of the methane flow rate to account for an entire year of normal operations."
+  },
+  {
+    "id": 70,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "What is the recommended method for generating Emission Factors for operations when direct measurement is feasible?",
+    "ground_truth": "Partners should use direct measurement based on a statistically sound number of measurements and gas analyses to understand the content of methane and other valuable hydrocarbons."
+  },
+  {
+    "id": 71,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "Under what conditions should methane measurements be conducted to ensure they accurately reflect emissions levels?",
+    "ground_truth": "Measurements should be conducted in different operating conditions, to the extent that those conditions can affect emissions levels."
+  },
+  {
+    "id": 72,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "What is required for the instruments used to conduct methane flow rate measurements?",
+    "ground_truth": "Measurements should be conducted with appropriately calibrated instruments and per the instrument manufacturer instructions."
+  },
+  {
+    "id": 73,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "What alternative quantification methodologies are available when direct measurement is not feasible?",
+    "ground_truth": "Other quantification methodologies are provided for cases where direct measurement is not feasible."
+  },
+  {
+    "id": 74,
+    "chunk_id": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD1-Pneumatic-controls-and-pumps_CCAC.pdf",
+    "page": 5,
+    "question": "What specific guidance is available regarding the use of instruments for methane measurements?",
+    "ground_truth": "Appendix A to the Technical Guidance Documents includes guidance on instrument use."
+  },
+  {
+    "id": 75,
+    "chunk_id": "2017_OGMP-TGD2-Fugitives_CCAC_c0020",
+    "source_file": "2017_OGMP-TGD2-Fugitives_CCAC.pdf",
+    "page": 17,
+    "question": "Which specific types of anemometers are identified for use in leak quantification instrumentation?",
+    "ground_truth": "Hot Wire and Vane Anemometers."
+  },
+  {
+    "id": 76,
+    "chunk_id": "2017_OGMP-TGD2-Fugitives_CCAC_c0020",
+    "source_file": "2017_OGMP-TGD2-Fugitives_CCAC.pdf",
+    "page": 17,
+    "question": "What specific instrument combination is described for leak measurement using a high volume sampler?",
+    "ground_truth": "A Vane Anemometer."
+  },
+  {
+    "id": 77,
+    "chunk_id": "2017_OGMP-TGD2-Fugitives_CCAC_c0020",
+    "source_file": "2017_OGMP-TGD2-Fugitives_CCAC.pdf",
+    "page": 17,
+    "question": "In the context of leak quantification instruments, how are Hot Wire and Vane Anemometers categorized?",
+    "ground_truth": "They are categorized as leak quantification instruments."
+  },
+  {
+    "id": 78,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What is the estimated percentage of methane emission reduction achieved by recovering degassing emissions at intermediate pressure and routing them for other uses in a centrifugal compressor with wet seals?",
+    "ground_truth": "Partners can reduce their emissions by an estimated 95 percent if degassing emissions are recovered at intermediate pressure and routed for other uses."
+  },
+  {
+    "id": 79,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What is the estimated methane emission volume for a mitigated centrifugal compressor with degassing recovery relative to the unmitigated volume?",
+    "ground_truth": "The estimated methane emissions for a “mitigated” centrifugal compressor with degassing recovery will be 5 percent of the unmitigated volume of emissions."
+  },
+  {
+    "id": 80,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What are the primary components included in the capital investment for a single wet seal centrifugal compressor degassing recovery system?",
+    "ground_truth": "The capital investment includes the cost of a seal oil/gas disengagement vessel for each compressor seal, two gas demister vessels, new piping, the appropriate pressure and flow controls, and the labor to design and install the equipment."
+  },
+  {
+    "id": 81,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What is the estimated equipment and installation cost per wet seal centrifugal compressor, assuming two seals per compressor and two stages of demisting?",
+    "ground_truth": "Equipment and installation costs for this technology are estimated to be approximately $33,000 per wet seal compressor."
+  },
+  {
+    "id": 82,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What is the total estimated installation and equipment cost for a facility with four centrifugal compressors using a shared degassing recovery system?",
+    "ground_truth": "In a facility with four centrifugal compressors, the total installation and equipment cost is approximately $90,000."
+  },
+  {
+    "id": 83,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What is the purpose of the two stages of demisting in the context of routing recovered gas from wet seal degassing?",
+    "ground_truth": "The two stages of demisting are used for routing to a high-quality gas line."
+  },
+  {
+    "id": 84,
+    "chunk_id": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC_c0009",
+    "source_file": "2017_OGMP-TGD3-Centrifugal-Compressors_CCAC.pdf",
+    "page": 6,
+    "question": "What types of destinations are suitable for the recovered gas from a wet seal degassing recovery system?",
+    "ground_truth": "The recovered gas can be routed to compressor suction, fuel gas, or flare."
+  },
+  {
+    "id": 85,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0015",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 9,
+    "question": "In a glycol dehydrator system equipped with a Flash Tank Separator (FTS) where gas is not vented, what are the specific destinations for the flash tank gas and the skimmer gas?",
+    "ground_truth": "The flash tank gas is directed to a Vapor Recovery Unit (VRU) or Flare, while the skimmer gas (methane) is directed to Fuel or Flare."
+  },
+  {
+    "id": 86,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0015",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 9,
+    "question": "Which specific equipment components are identified in the configuration of a glycol dehydrator with a Flash Tank Separator (FTS) where gas is not vented?",
+    "ground_truth": "The identified components are the Vent Condenser, Regenerator, and Contactor."
+  },
+  {
+    "id": 87,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0015",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 9,
+    "question": "In a glycol dehydrator configuration where all vents are captured or flared, what is the primary handling method for the emissions?",
+    "ground_truth": "All vents are captured or flared."
+  },
+  {
+    "id": 88,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0015",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 9,
+    "question": "What is the specific chemical component identified as being present in the skimmer gas in a glycol dehydrator with a Flash Tank Separator (FTS)?",
+    "ground_truth": "Methane."
+  },
+  {
+    "id": 89,
+    "chunk_id": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC_c0015",
+    "source_file": "2017_OGMP-TGD5-Glycol-Dehydrators_CCAC.pdf",
+    "page": 9,
+    "question": "What are the two operational configurations of glycol dehydrators described regarding the handling of vent gas?",
+    "ground_truth": "The two configurations are a glycol dehydrator with a Flash Tank Separator (FTS) where gas is not vented, and a glycol dehydrator where all vents are captured or flared."
+  },
+  {
+    "id": 90,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "What is the optimal adiabatic efficiency pressure ratio for a single-stage screw compressor, and what are the typical motor operating limitations?",
+    "ground_truth": "The optimal adiabatic efficiency for a single-stage screw compressor is achieved at approximately a 3:1 pressure ratio. Higher pressure ratios are achievable without sacrificing significant efficiency, provided there are suitable discharge temperature and motor limitations, with a typical motor operating at 3600 rpm."
+  },
+  {
+    "id": 91,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "How does the volume increase caused by coolant affect screw compressor performance?",
+    "ground_truth": "The volume increase caused by the coolant decreases the effective volume for gas, which impacts compressor efficiency. Performance modeling must account for both this factor and compressor efficiency."
+  },
+  {
+    "id": 92,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "What does a 95 percent VRU operating factor allow for in terms of downtime?",
+    "ground_truth": "A 95 percent VRU operating factor allows for 5 percent yearly downtime of the VRU for maintenance."
+  },
+  {
+    "id": 93,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "Under what ideal conditions can Vapor Recovery Units (VRUs) recover vapors from a storage tank?",
+    "ground_truth": "Ideally, in the correct operating condition, VRUs can recover nearly all vapors from a storage tank."
+  },
+  {
+    "id": 94,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "Are higher pressure ratios than the optimal 3:1 achievable for single-stage screw compressors without significant efficiency loss?",
+    "ground_truth": "Yes, higher pressure ratios are achievable without sacrificing significant efficiency, given suitable discharge temperature and motor limitations."
+  },
+  {
+    "id": 95,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "What is the typical rotational speed of the motor used in the described screw compressor applications?",
+    "ground_truth": "The typical motor operates at 3600 rpm."
+  },
+  {
+    "id": 96,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "What is the relationship between VRU operating factor and the estimated methane emission reduction from storage tanks?",
+    "ground_truth": "The estimated methane emission reduction from a storage tank is equal to the VRU operating factor; specifically, a 95 percent operating factor results in a 95 percent reduction in methane emissions."
+  },
+  {
+    "id": 97,
+    "chunk_id": "2017_OGMP-TGD6-Storage-Tanks_CCAC_c0014",
+    "source_file": "2017_OGMP-TGD6-Storage-Tanks_CCAC.pdf",
+    "page": 7,
+    "question": "What specific maintenance allowance is implied by the standard VRU operating factor used for emission reduction estimates?",
+    "ground_truth": "The standard 95 percent operating factor implies a 5 percent yearly downtime allowance for VRU maintenance."
+  },
+  {
+    "id": 98,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 2,
+    "question": "What specific operational conditions define a configuration as 'mitigated' for methane emissions, and what examples of malfunctions require Partners to evaluate the system to ensure it is not resulting in higher emission levels?",
+    "ground_truth": "A configuration is defined as 'mitigated' if the mitigation option is in place and functioning properly, such as when a flare is not extinguished or only non-combustible gas is vented. Partners must evaluate the system to ensure it is not malfunctioning, which includes scenarios where a flare has blown out, the venting system is malfunctioning, or only non-combustible gas with too high a concentration of nitrogen and/or carbon dioxide is vented rather than flared or produced to a sales line."
+  },
+  {
+    "id": 99,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 2,
+    "question": "According to the quantification methodology, what is the recommended approach for volumetric methane emissions from venting during the well completions of hydraulically fractured wells?",
+    "ground_truth": "It is recommended that one or more of the specified methodologies be used to quantify volumetric methane emissions from venting during each well completion of hydraulically fractured wells."
+  },
+  {
+    "id": 100,
+    "chunk_id": "2017_OGMP-TGD8-Well-completions_CCAC_c0004",
+    "source_file": "2017_OGMP-TGD8-Well-completions_CCAC.pdf",
+    "page": 2,
+    "question": "In the context of methane emission reporting, what action must Partners take for configurations that are not identified as 'mitigated'?",
+    "ground_truth": "Partners should quantify and evaluate for mitigation any configurations that are not identified as 'mitigated' for methane emissions."
+  }
+]
