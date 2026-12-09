@@ -5,9 +5,8 @@ DEFAULT_API_URL = "http://127.0.0.1:8000"
 UVICORN_CMD = ".\\.venv\\Scripts\\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000"
 
 STAGE_OPTIONS = {
-    "OGMP Chunks": "chunks",
-    "Raw QA": "raw_qa",
-    "Curated QA": "curated_qa",
+    "Document Chunks": "chunks",
+    "Generated QA Pairs": "raw_qa",
     "Final Train Split": "train",
     "Final Test Split": "test",
 }
@@ -28,6 +27,9 @@ def api_post(base_url: str, path: str, payload: dict, timeout: float = 180.0) ->
     return resp.json()
 
 
+HIDDEN_METRICS = {"Embedding Sim (0-1)", "Judge Relevance (1-5)", "ROUGE-1", "ROUGE-2"}
+
+
 def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
     return [
         {
@@ -37,6 +39,7 @@ def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
             "Delta": str(row["delta"]),
         }
         for row in rows
+        if str(row.get("metric", "")) not in HIDDEN_METRICS
     ]
 
 
@@ -44,16 +47,6 @@ def build_turn_metrics(
     base_res: dict | None, ft_res: dict | None, extra_metrics: list[dict] | None
 ) -> list[dict[str, str]]:
     rows = [
-        {
-            "Metric": "Latency (s)",
-            "Base Model": f"{base_res['latency_sec']:.2f}" if base_res is not None else "-",
-            "Fine-Tuned Model": f"{ft_res['latency_sec']:.2f}" if ft_res is not None else "-",
-            "Delta": (
-                f"{ft_res['latency_sec'] - base_res['latency_sec']:+.2f}"
-                if (base_res is not None and ft_res is not None)
-                else "-"
-            ),
-        },
         {
             "Metric": "Response Length (words)",
             "Base Model": str(base_res["word_count"]) if base_res is not None else "-",
@@ -86,18 +79,28 @@ def render_turn_response(turn: dict) -> None:
         with col_base:
             st.subheader("Base Model")
             st.write(base_res["answer"])
-            st.caption(f"Latency: {base_res['latency_sec']:.2f} s | Words: {base_res['word_count']}")
+            st.caption(f"Words: {base_res['word_count']}")
         with col_ft:
             st.subheader("Fine-Tuned Model")
             st.write(ft_res["answer"])
-            st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res['word_count']}")
+            st.caption(f"Words: {ft_res['word_count']}")
     elif base_res is not None:
         st.subheader("Base Model")
         st.write(base_res["answer"])
-        st.caption(f"Latency: {base_res['latency_sec']:.2f} s | Words: {base_res['word_count']}")
+        st.caption(f"Words: {base_res['word_count']}")
     elif ft_res is not None:
         st.write(ft_res["answer"])
-        st.caption(f"Latency: {ft_res['latency_sec']:.2f} s | Words: {ft_res['word_count']}")
+        st.caption(f"Words: {ft_res['word_count']}")
+
+    if base_res is not None and ft_res is not None and turn.get("judge_reason"):
+        winner_map = {
+            "fine_tuned": "Fine-Tuned Model",
+            "base": "Base Model",
+            "tie": "Tie",
+        }
+        winner_raw = str(turn.get("judge_winner") or "").lower()
+        winner_label = winner_map.get(winner_raw, winner_raw or "-")
+        st.info(f"Judge Winner: {winner_label} | Reason: {turn['judge_reason']}")
 
     if turn.get("reference_answer"):
         with st.expander("Ground Truth Reference", expanded=True):
@@ -197,6 +200,8 @@ def render_chatbot_tab(api_url: str, health: dict, eval_files_found: bool) -> No
                         "fine_tuned": res.get("fine_tuned"),
                         "reference_answer": res.get("reference_answer"),
                         "metrics": res.get("metrics"),
+                        "judge_winner": res.get("judge_winner"),
+                        "judge_reason": res.get("judge_reason"),
                     }
                     render_turn_response(turn_record)
                 st.session_state.chat_turns.append(turn_record)
@@ -345,20 +350,18 @@ def render_error_and_dataset_tab(api_url: str, stats: dict, bench: dict) -> None
         st.info("Evaluation breakdown will populate once llm_judge_report.json or eval outputs are in data/eval/.")
 
     st.subheader("Dataset Overview")
-    cols = st.columns(4)
+    cols = st.columns(3)
     cols[0].metric("Document chunks", f"{stats['chunks']:,}")
-    cols[1].metric("Raw QA pairs", f"{stats['raw_qa']:,}")
-    cols[2].metric("Curated QA pairs", f"{stats['curated_qa']:,}")
-    cols[3].metric(
+    cols[1].metric("Unique QA pairs", f"{stats['raw_qa']:,}")
+    cols[2].metric(
         "Final splits (train/val/test)",
         f"{stats['train']} / {stats['val']} / {stats['test']}",
     )
 
     funnel_rows = [
         {"Stage": "1. PDF Chunking", "Records": f"{stats['chunks']:,}", "Notes": "PyMuPDF 450-word chunks (75-word overlap)"},
-        {"Stage": "2. Multi-Endpoint QA Gen", "Records": f"{stats['raw_qa']:,}", "Notes": "15-pass synthetic QA generation across endpoint pool"},
-        {"Stage": "3. Normalized Deduplication", "Records": f"{stats['curated_qa']:,}", "Notes": "Deterministic deduplication (no BGE/FAISS)"},
-        {"Stage": "4. Final Splits (80/10/10)", "Records": f"{stats['train']} / {stats['val']} / {stats['test']}", "Notes": "Qwen3 chat-formatted train/val/test splits"},
+        {"Stage": "2. Multi-Endpoint QA Gen", "Records": f"{stats['raw_qa']:,}", "Notes": "15-pass synthetic QA generation (inline deduplication)"},
+        {"Stage": "3. Final Splits (80/10/10)", "Records": f"{stats['train']} / {stats['val']} / {stats['test']}", "Notes": "Qwen3 chat-formatted train/val/test splits"},
     ]
     st.table(funnel_rows)
 
