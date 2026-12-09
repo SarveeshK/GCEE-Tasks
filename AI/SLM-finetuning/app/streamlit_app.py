@@ -46,21 +46,7 @@ def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
 def build_turn_metrics(
     base_res: dict | None, ft_res: dict | None, extra_metrics: list[dict] | None
 ) -> list[dict[str, str]]:
-    rows = [
-        {
-            "Metric": "Response Length (words)",
-            "Base Model": str(base_res["word_count"]) if base_res is not None else "-",
-            "Fine-Tuned Model": str(ft_res["word_count"]) if ft_res is not None else "-",
-            "Delta": (
-                f"{ft_res['word_count'] - base_res['word_count']:+d}"
-                if (base_res is not None and ft_res is not None)
-                else "-"
-            ),
-        },
-    ]
-    if extra_metrics:
-        rows.extend(format_metric_rows(extra_metrics))
-    return rows
+    return format_metric_rows(extra_metrics) if extra_metrics else []
 
 
 def render_header() -> None:
@@ -106,7 +92,9 @@ def render_turn_response(turn: dict) -> None:
         with st.expander("Ground Truth Reference", expanded=True):
             st.write(turn["reference_answer"])
 
-    st.table(build_turn_metrics(base_res, ft_res, turn.get("metrics")))
+    metric_rows = build_turn_metrics(base_res, ft_res, turn.get("metrics"))
+    if metric_rows:
+        st.table(metric_rows)
 
 
 def render_chatbot_tab(api_url: str, health: dict, eval_files_found: bool) -> None:

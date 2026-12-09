@@ -96,7 +96,7 @@ cd S:\GCEE-Tasks\AI\SLM-finetuning
 ```
 
 ### Dashboard Tabs & Backend Endpoints
-- **Chatbot:** Supports **Base Model Only**, **Compare (Base vs. Fine-Tuned)**, and **Fine-Tuned Assistant Only**. In Compare mode, shows side-by-side answers, the **Judge Winner | Reason** banner, matched **Ground Truth Reference** (post-generation lookup for scoring only), and `Response Length`, `BLEU`, `ROUGE-L`, `Relevance (1–5)`, `Accuracy (1–5)`, and `Overall Score (1–10)`.
+- **Chatbot:** Supports **Base Model Only**, **Compare (Base vs. Fine-Tuned)**, and **Fine-Tuned Assistant Only**. In Compare mode, shows side-by-side answers, the **Judge Winner | Reason** banner, matched **Ground Truth Reference** (post-generation lookup for scoring only), and `BLEU`, `ROUGE-L`, `Relevance (1–5)`, `Accuracy (1–5)`, and `Overall Score (1–10)`.
 - **Metrics & Loss Curves:** Summary KPI cards, 100-question comparison table, `Training & Validation Loss` chart, and sample-by-sample inspector.
 - **Evaluation & Dataset Overview:** Judge head-to-head verdict, error category breakdown, low-scoring example viewer, and dataset pipeline stats.
 
