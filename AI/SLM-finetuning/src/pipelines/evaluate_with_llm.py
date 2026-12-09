@@ -10,7 +10,6 @@ from tqdm import tqdm
 
 from src.core.config import load_config
 from src.core.llm_client import AsyncEndpointPool
-from src.core.semantic_eval import EMBEDDING_MODEL_ID, score_semantic_pairs
 
 DEFAULT_BASE_FILE = Path("data/eval/base_answers_100.json")
 DEFAULT_FINETUNED_FILE = Path("data/eval/finetuned_answers_100.json")
@@ -205,27 +204,6 @@ def build_judge_report(
     b_rl = sum(b_rouge) / n
     f_rl = sum(f_rouge) / n
 
-    b_sem = score_semantic_pairs(refs, b_preds)
-    f_sem = score_semantic_pairs(refs, f_preds)
-    semantic_summary: dict[str, Any] | None = None
-    if b_sem is not None and f_sem is not None:
-        for row, (bs, br), (fs, fr) in zip(judged_rows, b_sem, f_sem):
-            row["base_semantic"] = {"cosine_similarity": bs, "relevance": br}
-            row["fine_tuned_semantic"] = {"cosine_similarity": fs, "relevance": fr}
-        b_sim_avg = round(sum(s for s, _ in b_sem) / n, 4)
-        f_sim_avg = round(sum(s for s, _ in f_sem) / n, 4)
-        b_rel_avg = round(sum(r for _, r in b_sem) / n, 2)
-        f_rel_avg = round(sum(r for _, r in f_sem) / n, 2)
-        semantic_summary = {
-            "model": EMBEDDING_MODEL_ID,
-            "base": {"cosine_similarity": b_sim_avg, "relevance": b_rel_avg},
-            "fine_tuned": {"cosine_similarity": f_sim_avg, "relevance": f_rel_avg},
-            "delta": {
-                "cosine_similarity": round(f_sim_avg - b_sim_avg, 4),
-                "relevance": round(f_rel_avg - b_rel_avg, 2),
-            },
-        }
-
     summary_block: dict[str, Any] = {
         "base": base_avg,
         "fine_tuned": ft_avg,
@@ -238,8 +216,6 @@ def build_judge_report(
             "delta": {"bleu": round(f_bleu - b_bleu, 4), "rougeL": round(f_rl - b_rl, 4)},
         },
     }
-    if semantic_summary is not None:
-        summary_block["semantic"] = semantic_summary
 
     return {
         "total_samples": len(judged_rows),
@@ -252,17 +228,11 @@ def build_judge_report(
 def _print_report_summary(report: dict[str, Any], out_file: Path) -> None:
     s = report["summary"]
     lex = s.get("lexical", {})
-    sem = s.get("semantic", {})
     print(f"\n=== Evaluation Summary ({report['total_samples']} Questions) ===")
     if lex:
         for lk, label in (("bleu", "BLEU"), ("rougeL", "ROUGE-L")):
             lb, lf, ld = lex["base"][lk], lex["fine_tuned"][lk], lex["delta"][lk]
             print(f"{label:<22} | Base: {lb:>7.4f} | Fine-Tuned: {lf:>7.4f} | Delta: {ld:>+8.4f}")
-    if sem:
-        sb, sf, sd = sem["base"]["cosine_similarity"], sem["fine_tuned"]["cosine_similarity"], sem["delta"]["cosine_similarity"]
-        print(f"{'Embedding Sim (0-1)':<22} | Base: {sb:>7.4f} | Fine-Tuned: {sf:>7.4f} | Delta: {sd:>+8.4f}")
-        rb, rf, rd = sem["base"]["relevance"], sem["fine_tuned"]["relevance"], sem["delta"]["relevance"]
-        print(f"{'Embedding Rel (1-5)':<22} | Base: {rb:>5.2f}/5 | Fine-Tuned: {rf:>5.2f}/5 | Delta: {rd:>+6.2f}")
     for k, label, scale in [
         ("relevance", "Judge Relevance", "/5"),
         ("accuracy", "Judge Accuracy", "/5"),
@@ -283,8 +253,12 @@ def rescore_existing_report(report_file: Path = DEFAULT_OUT_FILE) -> dict[str, A
     if not report_file.exists():
         raise FileNotFoundError(f"Report not found: {report_file}")
     existing = json.loads(report_file.read_text(encoding="utf-8"))
+    cleaned_rows = [
+        {k: v for k, v in row.items() if k not in ("base_semantic", "fine_tuned_semantic")}
+        for row in existing.get("results", [])
+    ]
     report = build_judge_report(
-        list(existing.get("results", [])),
+        cleaned_rows,
         list(existing.get("judge_models", [])),
     )
     report_file.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -326,16 +300,16 @@ async def evaluate_with_llm(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Score Base vs. Fine-Tuned JSON answers using a separate Judge LLM + embeddings.")
+    parser = argparse.ArgumentParser(description="Score Base vs. Fine-Tuned JSON answers using a separate Judge LLM.")
     parser.add_argument("--base-file", type=Path, default=DEFAULT_BASE_FILE)
     parser.add_argument("--finetuned-file", type=Path, default=DEFAULT_FINETUNED_FILE)
     parser.add_argument("--out-file", type=Path, default=DEFAULT_OUT_FILE)
     parser.add_argument("--endpoints-file", type=Path, default=Path("endpoints.json"))
     parser.add_argument("--limit", type=int, default=None)
-    parser.add_argument("--rescore-semantic", action="store_true", help="Add/refresh embedding cosine similarity on an existing report without calling LLM Judge.")
+    parser.add_argument("--rescore-report", action="store_true", help="Recompute summary stats cleanly on an existing report without calling LLM Judge.")
     args = parser.parse_args()
 
-    if args.rescore_semantic:
+    if args.rescore_report:
         rescore_existing_report(args.out_file)
     else:
         asyncio.run(

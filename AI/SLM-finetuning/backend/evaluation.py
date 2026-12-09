@@ -1,4 +1,4 @@
-"""Evaluation metrics, semantic reference matching, LLM judge scoring, and benchmark builders."""
+"""Evaluation metrics, post-generation reference lookup, LLM judge scoring, and benchmark builders."""
 
 from collections import Counter
 import json
@@ -29,7 +29,6 @@ from backend.schemas import (
 from src.core.config import load_endpoints
 from src.core.io_utils import normalize_question
 from src.core.llm_client import extract_json
-from src.core.semantic_eval import get_embedder, score_semantic_pairs, score_single_semantic
 
 _STOPWORDS = {
     "the", "and", "for", "that", "with", "this", "from", "are", "was", "were",
@@ -42,34 +41,23 @@ _ROUGE_SCORER = rouge_scorer.RougeScorer(["rouge1", "rouge2", "rougeL"], use_ste
 _REF_INDEX_CACHE: dict[str, Any] = {}
 
 
-def score_sample(
-    ref: str,
-    pred: str,
-    semantic_pair: tuple[float, float] | None = None,
-    use_embeddings: bool = True,
-) -> dict[str, Any]:
-    """Compute ROUGE, numeric match, and embedding semantic similarity / relevance for one answer."""
+def score_sample(ref: str, pred: str) -> dict[str, Any]:
+    """Compute ROUGE, numeric match, and fallback lexical relevance for one answer."""
     rouge = _ROUGE_SCORER.score(ref, pred)
     rouge_l = rouge["rougeL"].fmeasure
     ref_nums = set(_NUM_RE.findall(ref))
     pred_nums = set(_NUM_RE.findall(pred))
     num_match = (len(ref_nums & pred_nums) / len(ref_nums)) if ref_nums else 1.0
 
-    sem = semantic_pair if semantic_pair is not None else (score_single_semantic(ref, pred) if use_embeddings else None)
-    if sem is not None:
-        semantic_sim, relevance = sem
-    else:
-        ref_words = {w for w in _WORD_RE.findall(ref.lower()) if w not in _STOPWORDS}
-        pred_words = set(_WORD_RE.findall(pred.lower()))
-        kw_recall = (len(ref_words & pred_words) / len(ref_words)) if ref_words else 1.0
-        semantic_sim = None
-        relevance = 1.0 + 4.0 * (0.5 * kw_recall + 0.3 * rouge_l + 0.2 * num_match)
+    ref_words = {w for w in _WORD_RE.findall(ref.lower()) if w not in _STOPWORDS}
+    pred_words = set(_WORD_RE.findall(pred.lower()))
+    kw_recall = (len(ref_words & pred_words) / len(ref_words)) if ref_words else 1.0
+    relevance = 1.0 + 4.0 * (0.5 * kw_recall + 0.3 * rouge_l + 0.2 * num_match)
 
     return {
         "rouge1": rouge["rouge1"].fmeasure,
         "rouge2": rouge["rouge2"].fmeasure,
         "rougeL": rouge_l,
-        "semantic_sim": semantic_sim,
         "relevance": relevance,
         "num_match": num_match,
         "has_nums": bool(ref_nums),
@@ -111,7 +99,6 @@ def classify_judge_error(info: dict[str, Any], scores: dict[str, Any]) -> str:
 def compute_corpus_metrics_and_errors(
     base_rows: list[dict[str, Any]],
     ft_rows: list[dict[str, Any]],
-    use_embeddings: bool = True,
 ) -> tuple[list[MetricRow], ErrorAnalysisSummary]:
     """Aggregate corpus-level BLEU/ROUGE/relevance metrics and error analysis across eval rows."""
     refs: list[str] = []
@@ -144,19 +131,14 @@ def compute_corpus_metrics_and_errors(
             )
         )
 
-    b_sem_list = score_semantic_pairs(refs, base_preds) if use_embeddings else None
-    f_sem_list = score_semantic_pairs(refs, ft_preds) if use_embeddings else None
-
     base_totals = {"rouge1": 0.0, "rouge2": 0.0, "rougeL": 0.0, "relevance": 0.0}
     ft_totals = {"rouge1": 0.0, "rouge2": 0.0, "rougeL": 0.0, "relevance": 0.0}
     category_counts: Counter[str] = Counter()
     scored_rows: list[ErrorExample] = []
 
     for idx, (b_row, ref, b_pred, f_pred) in enumerate(zip(base_rows, refs, base_preds, ft_preds)):
-        b_pair = b_sem_list[idx] if b_sem_list else None
-        f_pair = f_sem_list[idx] if f_sem_list else None
-        b_info = score_sample(ref, b_pred, semantic_pair=b_pair, use_embeddings=use_embeddings)
-        f_info = score_sample(ref, f_pred, semantic_pair=f_pair, use_embeddings=use_embeddings)
+        b_info = score_sample(ref, b_pred)
+        f_info = score_sample(ref, f_pred)
         for key in base_totals:
             base_totals[key] += b_info[key]
             ft_totals[key] += f_info[key]
@@ -309,7 +291,7 @@ def evaluate_turn_outputs(
     def _extract_scores(pred: str, judged: dict[str, float] | None) -> dict[str, tuple[float, str]]:
         out: dict[str, tuple[float, str]] = {}
         if ref:
-            info = score_sample(ref, pred, use_embeddings=True)
+            info = score_sample(ref, pred)
             bleu = sacrebleu.sentence_bleu(pred, [ref]).score / 100.0
             out.update(
                 {
@@ -319,8 +301,7 @@ def evaluate_turn_outputs(
                 }
             )
         if judged:
-            if "Relevance (1-5)" not in out:
-                out["Relevance (1-5)"] = (judged["relevance"], ".2f")
+            out["Relevance (1-5)"] = (judged["relevance"], ".2f")
             out["Accuracy (1-5)"] = (judged["accuracy"], ".2f")
             out["Overall Score (1-10)"] = (judged["overall"], ".2f")
         return out
@@ -371,12 +352,16 @@ def build_single_metrics(
     return rows or []
 
 
+def _content_tokens(text: str) -> set[str]:
+    return {w for w in _WORD_RE.findall(normalize_question(text)) if w not in _STOPWORDS}
+
+
 def _get_reference_index() -> dict[str, Any]:
-    """Load and cache normalized + embedding index over eval_questions_100.json and test.jsonl."""
+    """Load and cache normalized + token-set index over eval_questions_100.json and test.jsonl."""
     if _REF_INDEX_CACHE.get("ready"):
         return _REF_INDEX_CACHE
 
-    questions: list[str] = []
+    token_sets: list[set[str]] = []
     refs: list[str] = []
     by_norm: dict[str, str] = {}
 
@@ -388,7 +373,7 @@ def _get_reference_index() -> dict[str, Any]:
             return
         if norm_q not in by_norm:
             by_norm[norm_q] = ref
-            questions.append(q)
+            token_sets.append(_content_tokens(q))
             refs.append(ref)
 
     eval_q_path = find_eval_file("eval_questions_100.json")
@@ -410,16 +395,15 @@ def _get_reference_index() -> dict[str, Any]:
     _REF_INDEX_CACHE.update(
         {
             "ready": True,
-            "questions": questions,
+            "token_sets": token_sets,
             "refs": refs,
             "by_norm": by_norm,
-            "embeddings": None,
         }
     )
     return _REF_INDEX_CACHE
 
 
-def find_test_reference(question: str, sem_threshold: float = 0.85) -> str | None:
+def find_test_reference(question: str, overlap_threshold: float = 0.70) -> str | None:
     """Match a question strictly post-generation against eval ground truth for scoring only."""
     target = question.strip()
     if not target:
@@ -429,25 +413,21 @@ def find_test_reference(question: str, sem_threshold: float = 0.85) -> str | Non
     if norm_target and norm_target in idx["by_norm"]:
         return idx["by_norm"][norm_target]
 
-    questions: list[str] = idx["questions"]
-    if not questions:
-        return None
-    embedder = get_embedder()
-    if embedder is None:
+    q_tokens = _content_tokens(target)
+    if not q_tokens or not idx["token_sets"]:
         return None
 
-    if idx["embeddings"] is None:
-        idx["embeddings"] = embedder.encode(
-            questions,
-            normalize_embeddings=True,
-            show_progress_bar=False,
-        )
-    q_vec = embedder.encode([target], normalize_embeddings=True, show_progress_bar=False)[0]
-    sims = (idx["embeddings"] @ q_vec).tolist()
-    best_i = max(range(len(sims)), key=lambda i: sims[i])
-    if float(sims[best_i]) >= sem_threshold:
-        return idx["refs"][best_i]
-    return None
+    best_score = 0.0
+    best_ref: str | None = None
+    for cand_tokens, cand_ref in zip(idx["token_sets"], idx["refs"]):
+        if not cand_tokens:
+            continue
+        union = q_tokens | cand_tokens
+        jaccard = len(q_tokens & cand_tokens) / len(union)
+        if jaccard > best_score:
+            best_score = jaccard
+            best_ref = cand_ref
+    return best_ref if best_score >= overlap_threshold else None
 
 
 def build_judge_benchmark_response(
@@ -483,7 +463,7 @@ def build_judge_benchmark_response(
             delta=f"{d:+{fmt}}",
         )
 
-    lexical_metrics, _ = compute_corpus_metrics_and_errors(results, results, use_embeddings=False)
+    lexical_metrics, _ = compute_corpus_metrics_and_errors(results, results)
     lexical_by_name = {row.metric: row for row in lexical_metrics}
 
     ft_wins = int(win_counts.get("fine_tuned", 0))
@@ -491,27 +471,10 @@ def build_judge_benchmark_response(
     ft_rate = 100.0 * ft_wins / total
     base_rate = 100.0 * base_wins / total
 
-    sem_summary = summary.get("semantic")
     corpus_metrics = [
         lexical_by_name["BLEU"],
         lexical_by_name["ROUGE-L"],
-    ]
-    if isinstance(sem_summary, dict):
-        sb = sem_summary.get("base", {})
-        sf = sem_summary.get("fine_tuned", {})
-        sd = sem_summary.get("delta", {})
-        corpus_metrics.append(
-            MetricRow(
-                metric="Relevance (1-5)",
-                base_model=f"{float(sb.get('relevance', 0.0)):.2f}",
-                fine_tuned_model=f"{float(sf.get('relevance', 0.0)):.2f}",
-                delta=f"{float(sd.get('relevance', 0.0)):+.2f}",
-            )
-        )
-    else:
-        corpus_metrics.append(_judge_row("relevance", "Relevance (1-5)"))
-
-    corpus_metrics.extend([
+        _judge_row("relevance", "Relevance (1-5)"),
         _judge_row("overall", "Overall Score (1-10)"),
         _judge_row("accuracy", "Accuracy (1-5)"),
         MetricRow(
@@ -520,13 +483,11 @@ def build_judge_benchmark_response(
             fine_tuned_model=f"{ft_rate:.1f}%",
             delta=f"{ft_rate - base_rate:+.1f}%",
         ),
-    ])
+    ]
 
     item = results[index]
     b_sc = item.get("base_scores", {})
     f_sc = item.get("fine_tuned_scores", {})
-    b_sem = item.get("base_semantic")
-    f_sem = item.get("fine_tuned_semantic")
     sample_gt = str(item.get("ground_truth", ""))
     sample_base = str(item.get("base_answer", ""))
     sample_ft = str(item.get("fine_tuned_answer", ""))
@@ -537,25 +498,13 @@ def build_judge_benchmark_response(
     sample_metrics = [
         sample_lex["BLEU"],
         sample_lex["ROUGE-L"],
+        MetricRow(
+            metric="Relevance (1-5)",
+            base_model=f"{float(b_sc.get('relevance', 0.0)):.2f}",
+            fine_tuned_model=f"{float(f_sc.get('relevance', 0.0)):.2f}",
+            delta=f"{float(f_sc.get('relevance', 0.0)) - float(b_sc.get('relevance', 0.0)):+.2f}",
+        ),
     ]
-    if isinstance(b_sem, dict) and isinstance(f_sem, dict):
-        sample_metrics.append(
-            MetricRow(
-                metric="Relevance (1-5)",
-                base_model=f"{float(b_sem.get('relevance', 0.0)):.2f}",
-                fine_tuned_model=f"{float(f_sem.get('relevance', 0.0)):.2f}",
-                delta=f"{float(f_sem.get('relevance', 0.0)) - float(b_sem.get('relevance', 0.0)):+.2f}",
-            )
-        )
-    else:
-        sample_metrics.append(
-            MetricRow(
-                metric="Relevance (1-5)",
-                base_model=f"{float(b_sc.get('relevance', 0.0)):.2f}",
-                fine_tuned_model=f"{float(f_sc.get('relevance', 0.0)):.2f}",
-                delta=f"{float(f_sc.get('relevance', 0.0)) - float(b_sc.get('relevance', 0.0)):+.2f}",
-            )
-        )
     sample_metrics.extend([
         MetricRow(
             metric="Overall Score (1-10)",
@@ -594,7 +543,7 @@ def build_judge_benchmark_response(
         gt = str(r.get("ground_truth", ""))
         b_ans = str(r.get("base_answer", ""))
         f_ans = str(r.get("fine_tuned_answer", ""))
-        info = score_sample(gt, f_ans, use_embeddings=False)
+        info = score_sample(gt, f_ans)
         f_scores = r.get("fine_tuned_scores", {})
         judge_rel = float(f_scores.get("relevance", info["relevance"]))
         judge_ov = float(f_scores.get("overall", 0.0))
