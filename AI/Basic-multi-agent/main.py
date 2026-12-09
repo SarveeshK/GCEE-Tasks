@@ -1,7 +1,7 @@
-from agents import create_manager
+from manager import run_agent
 
-chat = create_manager()
-print("Supply Chain System Ready (type 'exit' to quit)\n")
+history = []
+print("Supply Chain Assistant Ready (type 'exit' to quit)\n")
 
 while True:
     query = input("Query: ").strip()
@@ -10,5 +10,8 @@ while True:
     if not query:
         continue
 
-    response = chat.send_message(query)
-    print(f"\nManager:\n{response.text}\n" + "-" * 40)
+    try:
+        answer = run_agent(query, history)
+        print(f"\nManager:\n{answer}\n" + "-" * 40)
+    except Exception as e:
+        print(f"\nError: {e}\n" + "-" * 40)
