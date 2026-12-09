@@ -1,7 +1,4 @@
-"""Pydantic request and response models for the FastAPI backend."""
-
 from typing import Any, Literal
-
 from pydantic import BaseModel, Field
 
 
@@ -97,16 +94,16 @@ class BenchmarkResponse(BaseModel):
     error_analysis: ErrorAnalysisSummary | None
 
 
-class PredictRequest(BaseModel):
-    question: str = Field(..., min_length=1)
-    max_new_tokens: int = Field(default=256, ge=1, le=1024)
-    reference_answer: str | None = None
-
-
 class ModelOutput(BaseModel):
     answer: str
     latency_sec: float
     word_count: int
+
+
+class PredictRequest(BaseModel):
+    question: str = Field(..., min_length=1)
+    max_new_tokens: int = Field(default=256, ge=1, le=1024)
+    reference_answer: str | None = None
 
 
 class PredictResponse(BaseModel):

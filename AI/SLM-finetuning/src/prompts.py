@@ -5,132 +5,40 @@ IM_END = "<|im_end|>"
 NO_THINK_PREFIX = "<think>\n\n</think>\n\n"
 
 QA_PASSES: tuple[tuple[str, str, str], ...] = (
-    (
-        "mechanisms",
-        "Physical Mechanisms, Equipment Components & Emission Sources",
-        "Focus on how methane emissions occur, equipment operating principles, component anatomy, "
-        "venting/fugitive pathways, and process flow interactions.",
-    ),
-    (
-        "equations",
-        "Quantification Equations, Emission Factors, Variables & Units",
-        "Focus on mathematical formulas, calculation steps, emission factors, conversion constants, "
-        "exact variable definitions, and physical units (e.g., scf, m3/hr, kg/hr, ppm).",
-    ),
-    (
-        "measurement",
-        "Detection, Measurement Technologies, Monitoring & Uncertainty",
-        "Focus on measurement instruments (OGI, Hi-Flow, bagging, ultrasonic, FID), survey protocols, "
-        "detection limits, sampling frequencies, and uncertainty bounds.",
-    ),
-    (
-        "mitigation",
-        "Mitigation Controls, Operational Thresholds & Regulatory Rules",
-        "Focus on abatement technologies, repair/replacement practices, numeric thresholds, "
-        "regulatory distinctions (such as DI&M vs. mandatory LDAR), and operational edge cases.",
-    ),
-    (
-        "calculations",
-        "Worked Calculations, Unit Conversions & Parameter Sensitivity",
-        "Focus on step-by-step emission calculations, unit conversions (e.g., scf, m3/hr, kg/hr, "
-        "tonnes/yr), scaling factors, and how changing operating inputs affects emission rates.",
-    ),
-    (
-        "comparisons",
-        "Method & Technology Comparisons, Pros/Cons & Trade-Offs",
-        "Focus on comparing alternative quantification methods, tiers, detection instruments, "
-        "or mitigation options, highlighting accuracy, cost, and applicability differences.",
-    ),
-    (
-        "troubleshooting",
-        "Failure Modes, Leak Causes & Diagnostic Indicators",
-        "Focus on equipment malfunction causes, abnormal venting/leakage symptoms, seal/valve "
-        "degradation, and diagnostic signs used to identify emission anomalies.",
-    ),
-    (
-        "procedures",
-        "Field Survey Workflows, Calibration & Execution Steps",
-        "Focus on step-by-step field procedures, pre-survey checks, instrument calibration, "
-        "safety precautions, sampling duration, and quality assurance steps.",
-    ),
-    (
-        "definitions",
-        "Technical Terminology, Acronyms & Component Classifications",
-        "Focus on precise engineering definitions, industry acronyms, source-category boundaries, "
-        "and equipment sub-type classifications.",
-    ),
-    (
-        "compliance",
-        "OGMP Reporting Tiers, Materiality Thresholds & Audit Rules",
-        "Focus on OGMP reporting requirements, materiality cutoffs, documentation/verification "
-        "evidence, survey intervals, and regulatory exemptions.",
-    ),
-    (
-        "scenarios",
-        "Applied Operational Scenarios & Engineering Decision Rules",
-        "Focus on practical operator scenarios ('what applies when X occurs'), site-specific "
-        "selection criteria, and conditional decision logic.",
-    ),
-    (
-        "synthesis",
-        "Cause-and-Effect Relationships & Uncertainty Drivers",
-        "Focus on why specific process variables drive higher emissions, key sources of measurement "
-        "uncertainty, and how data quality improves across estimation levels.",
-    ),
-    (
-        "edge_cases",
-        "Boundary Conditions, Exceptions & Rare Operational Edge Cases",
-        "Focus on boundary conditions, intermittent/upset events, exemptions, low-bleed vs. high-bleed "
-        "thresholds, startup/shutdown exceptions, and unusual operating constraints.",
-    ),
-    (
-        "audit_verification",
-        "Audit Evidence, QA/QC Checks & Record-Keeping Requirements",
-        "Focus on data validation checks, calibration logs, verification evidence required for "
-        "credible OGMP reporting, reconciliation checks, and documentation standards.",
-    ),
-    (
-        "cross_tgd_mapping",
-        "Cross-Equipment Taxonomy, Source Mapping & System Integration",
-        "Focus on how emission sources map across equipment categories, upstream vs. midstream "
-        "boundaries, shared quantification principles, and how component inventories roll up.",
-    ),
+    ("mechanisms", "Physical Mechanisms & Components", "How emissions occur, equipment operating principles, component anatomy, and process flow interactions."),
+    ("equations", "Quantification Equations & Units", "Formulas, calculation steps, emission factors, conversion constants, variables, and physical units."),
+    ("measurement", "Detection & Measurement Technologies", "Instruments (OGI, Hi-Flow, bagging, ultrasonic, FID), survey protocols, detection limits, and uncertainty."),
+    ("mitigation", "Mitigation Controls & Regulatory Rules", "Abatement technologies, repair/replacement practices, numeric thresholds, and regulatory distinctions."),
+    ("calculations", "Worked Calculations & Unit Conversions", "Step-by-step calculations, conversions (scf, m3/hr, kg/hr, tonnes/yr), and parameter sensitivity."),
+    ("comparisons", "Method & Technology Comparisons", "Alternative quantification methods, tiers, detection instruments, accuracy, cost, and applicability trade-offs."),
+    ("troubleshooting", "Failure Modes & Leak Diagnostics", "Equipment malfunction causes, abnormal venting/leakage symptoms, seal degradation, and diagnostic signs."),
+    ("procedures", "Field Survey Workflows & Calibration", "Step-by-step field procedures, pre-survey checks, calibration, safety, and QA steps."),
+    ("definitions", "Technical Terminology & Classifications", "Engineering definitions, acronyms, source-category boundaries, and equipment sub-types."),
+    ("compliance", "Reporting Tiers & Audit Rules", "Reporting requirements, materiality cutoffs, documentation evidence, and survey intervals."),
+    ("scenarios", "Applied Operational Scenarios", "Practical operator scenarios ('what applies when X occurs'), site selection criteria, and decision logic."),
+    ("synthesis", "Cause-and-Effect & Uncertainty Drivers", "Why process variables drive emissions, measurement uncertainty sources, and estimation-level improvements."),
+    ("edge_cases", "Boundary Conditions & Exceptions", "Boundary conditions, intermittent events, low-bleed vs. high-bleed thresholds, and startup/shutdown exceptions."),
+    ("audit_verification", "Audit Evidence & QA/QC Checks", "Data validation checks, calibration logs, verification evidence, and reconciliation checks."),
+    ("cross_tgd_mapping", "Cross-Equipment Source Mapping", "Mapping emission sources across equipment categories, upstream vs. midstream boundaries, and inventory roll-ups."),
 )
 
 
-def build_generator_prompt(
-    angle_label: str,
-    angle_focus: str,
-    num_pairs: int = 10,
-) -> str:
-    """Build a strict, standalone QA generation system prompt for a pass angle."""
+def build_generator_prompt(angle_label: str, angle_focus: str, num_pairs: int = 10) -> str:
     categories = "|".join(item[0] for item in QA_PASSES)
     return (
-        "SYSTEM PERSONA:\n"
-        "You are a Principal Oil & Gas Methane Engineering Subject Matter Expert specializing in the "
-        "CCAC Oil & Gas Methane Partnership (OGMP) Technical Guidance Documents.\n\n"
-        f"CURRENT PASS FOCUS — {angle_label}:\n"
-        f"{angle_focus}\n\n"
-        "STRICT RULES FOR CLOSED-BOOK TRAINING DATA:\n"
-        f"1. Generate up to {num_pairs} high-precision, self-contained Question-Answer pairs strictly "
-        "supported by the excerpt and covering distinct technical concepts within the current pass focus.\n"
-        "2. NO PAGE, SECTION, FIGURE, OR DOCUMENT REFERENCES: Never create questions or answers that mention "
-        "page numbers (e.g. 'on page 4'), section/chapter/appendix numbers, figure or table numbers "
-        "(e.g. 'Table 2', 'Figure 1'), or file/document names (e.g. 'TGD4', 'this report', 'the paper').\n"
-        "3. ZERO CONTEXT LEAK: Never use phrases like 'according to the text', 'in this passage', "
-        "'in the document', 'this study', 'the excerpt states', or 'as shown above'. Every question and "
-        "answer must read as standalone domain knowledge.\n"
-        "4. VERBATIM PRECISION: Every number, equation, variable definition, threshold, and unit in the "
-        "answer MUST come verbatim from the excerpt. Keep answers concise, complete, and factually exact.\n"
-        "5. Output ONLY a valid JSON array of objects with exact keys:\n"
-        f'[{{"question": "...", "answer": "...", "category": "{categories}"}}]\n'
+        "You are an Oil & Gas Methane Engineering Subject Matter Expert.\n"
+        f"PASS FOCUS - {angle_label}: {angle_focus}\n\n"
+        "RULES:\n"
+        f"1. Generate up to {num_pairs} self-contained QA pairs strictly supported by the excerpt.\n"
+        "2. Never cite page numbers, sections, tables, figures, or document titles (write standalone domain knowledge).\n"
+        "3. Never use phrases like 'according to the text' or 'in the document'.\n"
+        "4. Copy numbers, equations, thresholds, and units accurately.\n"
+        f'5. Output ONLY a valid JSON array: [{{"question": "...", "answer": "...", "category": "{categories}"}}]\n'
     )
 
 
 @dataclass(frozen=True)
 class ModelPersonas:
-    """Centralized personas and work-defined system prompts."""
-
     slm_assistant: str = (
         "You are a specialized Oil & Gas Methane Emissions Technical Assistant trained on the "
         "Climate & Clean Air Coalition (CCAC) Oil & Gas Methane Partnership (OGMP) Technical Guidance Documents. "
@@ -142,21 +50,8 @@ class ModelPersonas:
 PERSONAS = ModelPersonas()
 
 
-def format_qwen_chat(
-    question: str,
-    answer: str | None = None,
-    system_prompt: str | None = None,
-    enable_thinking: bool = False,
-) -> str:
-    """Render a conversation using Qwen/Qwen3-0.6B's exact <|im_start|>/<|im_end|> chat template."""
+def format_qwen_chat(question: str, answer: str | None = None, system_prompt: str | None = None, enable_thinking: bool = False) -> str:
     sys_text = (system_prompt or PERSONAS.slm_assistant).strip()
-    parts = [
-        f"{IM_START}system\n{sys_text}{IM_END}\n",
-        f"{IM_START}user\n{question.strip()}{IM_END}\n",
-    ]
-    prefix = NO_THINK_PREFIX if not enable_thinking else ""
-    if answer is not None:
-        parts.append(f"{IM_START}assistant\n{prefix}{answer.strip()}{IM_END}\n")
-    else:
-        parts.append(f"{IM_START}assistant\n{prefix}")
-    return "".join(parts)
+    prefix = "" if enable_thinking else NO_THINK_PREFIX
+    base = f"{IM_START}system\n{sys_text}{IM_END}\n{IM_START}user\n{question.strip()}{IM_END}\n{IM_START}assistant\n{prefix}"
+    return f"{base}{answer.strip()}{IM_END}\n" if answer is not None else base

@@ -1,12 +1,10 @@
-"""FastAPI application entrypoint defining startup, middleware, and all API routes."""
-
 from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.config import BASE_MODEL_ID, STAGE_FILES, load_jsonl
+from backend.config import BASE_MODEL_ID, STAGE_FILES
 from backend.evaluation import evaluate_turn_outputs, find_test_reference, get_benchmark_response
 from backend.model_service import (
     ensure_base_ready,
@@ -27,54 +25,41 @@ from backend.schemas import (
     PredictResponse,
     StageStat,
 )
+from src.core.io_utils import read_jsonl
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load Base and Fine-Tuned models on startup and release them on shutdown."""
     load_models_into_state(app.state)
     yield
     unload_models_from_state(app.state)
 
 
-app = FastAPI(
-    title="OGMP SLM Fine-Tuning Chatbot & Evaluation API",
-    version="3.0.0",
-    lifespan=lifespan,
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="Domain-Specific SLM Fine-Tuning API", version="3.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
-    state = app.state
+    s = app.state
     return HealthResponse(
         status="ok",
-        device=getattr(state, "device", "unknown"),
+        device=getattr(s, "device", "unknown"),
         base_model=BASE_MODEL_ID,
-        base_loaded=bool(getattr(state, "base_loaded", False)),
-        model_mode=getattr(state, "model_mode", "base_only"),
-        finetuned_path=getattr(state, "finetuned_path", ""),
-        finetuned_loaded=bool(getattr(state, "finetuned_loaded", False)),
-        adapter_path=getattr(state, "adapter_path", ""),
-        adapter_loaded=bool(getattr(state, "adapter_loaded", False)),
-        load_reason=getattr(state, "load_reason", ""),
+        base_loaded=bool(getattr(s, "base_loaded", False)),
+        model_mode=getattr(s, "model_mode", "base_only"),
+        finetuned_path=getattr(s, "finetuned_path", ""),
+        finetuned_loaded=bool(getattr(s, "finetuned_loaded", False)),
+        adapter_path=getattr(s, "adapter_path", ""),
+        adapter_loaded=bool(getattr(s, "adapter_loaded", False)),
+        load_reason=getattr(s, "load_reason", ""),
     )
 
 
 @app.get("/pipeline/stats", response_model=PipelineStatsResponse)
 def pipeline_stats() -> PipelineStatsResponse:
-    loaded = {name: load_jsonl(path) for name, path in STAGE_FILES.items()}
-    stages = {
-        name: StageStat(count=len(rows), keys=sorted(rows[0].keys()) if rows else [])
-        for name, rows in loaded.items()
-    }
+    loaded = {name: read_jsonl(path) for name, path in STAGE_FILES.items()}
+    stages = {name: StageStat(count=len(rows), keys=sorted(rows[0].keys()) if rows else []) for name, rows in loaded.items()}
     return PipelineStatsResponse(
         chunks=len(loaded["chunks"]),
         raw_qa=len(loaded["raw_qa"]),
@@ -91,14 +76,11 @@ def pipeline_sample(
     stage: Literal["chunks", "raw_qa", "curated_qa", "train", "val", "test"] = Query(default="curated_qa"),
     index: int = Query(default=0, ge=0),
 ) -> PipelineSampleResponse:
-    rows = load_jsonl(STAGE_FILES[stage])
+    rows = read_jsonl(STAGE_FILES[stage])
     if not rows:
         raise HTTPException(status_code=404, detail=f"No records found for stage '{stage}'.")
     if index >= len(rows):
-        raise HTTPException(
-            status_code=400,
-            detail=f"Index {index} out of range for stage '{stage}' (total={len(rows)}).",
-        )
+        raise HTTPException(status_code=400, detail=f"Index {index} out of range for stage '{stage}' (total={len(rows)}).")
     return PipelineSampleResponse(stage=stage, index=index, total=len(rows), record=rows[index])
 
 
@@ -109,28 +91,18 @@ def benchmark(index: int = Query(default=0, ge=0)) -> BenchmarkResponse:
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(req: PredictRequest) -> PredictResponse:
-    ft_model, ft_tokenizer = ensure_finetuned_ready(app.state)
-    base_model, base_tokenizer = ensure_base_ready(app.state)
+    ft_model, ft_tok = ensure_finetuned_ready(app.state)
+    base_model, base_tok = ensure_base_ready(app.state)
     question = req.question.strip()
     if not question:
         raise HTTPException(status_code=400, detail="Question must not be empty.")
 
     msgs = [{"role": "user", "content": question}]
-    base_out = generate_base(app.state, base_model, base_tokenizer, msgs, req.max_new_tokens)
-    ft_out = generate_from_messages(ft_model, ft_tokenizer, msgs, req.max_new_tokens)
-    ref_answer = (req.reference_answer or "").strip() or find_test_reference(question)
-    metrics, judge_winner, judge_reason = evaluate_turn_outputs(
-        question, ref_answer, base_out.answer, ft_out.answer, use_llm_judge=True
-    )
-    return PredictResponse(
-        question=question,
-        reference_answer=ref_answer,
-        base=base_out,
-        fine_tuned=ft_out,
-        metrics=metrics,
-        judge_winner=judge_winner,
-        judge_reason=judge_reason,
-    )
+    base_out = generate_base(app.state, base_model, base_tok, msgs, req.max_new_tokens)
+    ft_out = generate_from_messages(ft_model, ft_tok, msgs, req.max_new_tokens)
+    ref = (req.reference_answer or "").strip() or find_test_reference(question)
+    metrics, winner, reason = evaluate_turn_outputs(question, ref, base_out.answer, ft_out.answer, use_llm_judge=True)
+    return PredictResponse(question=question, reference_answer=ref, base=base_out, fine_tuned=ft_out, metrics=metrics, judge_winner=winner, judge_reason=reason)
 
 
 @app.post("/chat", response_model=ChatResponse)
@@ -140,41 +112,17 @@ def chat(req: ChatRequest) -> ChatResponse:
         raise HTTPException(status_code=400, detail="Last chat message must be a non-empty user turn.")
 
     question = history[-1]["content"]
-    ref_answer = (req.reference_answer or "").strip() or find_test_reference(question)
+    ref = (req.reference_answer or "").strip() or find_test_reference(question)
 
-    if req.mode == "base":
-        base_model, base_tokenizer = ensure_base_ready(app.state)
-        base_out = generate_base(app.state, base_model, base_tokenizer, history, req.max_new_tokens)
-        metrics, _, _ = evaluate_turn_outputs(question, ref_answer, base_out.answer, None, use_llm_judge=True)
-        return ChatResponse(
-            question=question,
-            mode=req.mode,
-            reference_answer=ref_answer,
-            base=base_out,
-            fine_tuned=None,
-            metrics=metrics,
-        )
+    base_out = ft_out = None
+    if req.mode in ("base", "compare"):
+        base_model, base_tok = ensure_base_ready(app.state)
+        base_out = generate_base(app.state, base_model, base_tok, history, req.max_new_tokens)
+    if req.mode in ("fine_tuned", "compare"):
+        ft_model, ft_tok = ensure_finetuned_ready(app.state)
+        ft_out = generate_from_messages(ft_model, ft_tok, history, req.max_new_tokens)
 
-    ft_model, ft_tokenizer = ensure_finetuned_ready(app.state)
-    base_out = None
-    if req.mode == "compare":
-        base_model, base_tokenizer = ensure_base_ready(app.state)
-        base_out = generate_base(app.state, base_model, base_tokenizer, history, req.max_new_tokens)
-    ft_out = generate_from_messages(ft_model, ft_tokenizer, history, req.max_new_tokens)
-    metrics, judge_winner, judge_reason = evaluate_turn_outputs(
-        question,
-        ref_answer,
-        base_out.answer if base_out else None,
-        ft_out.answer,
-        use_llm_judge=True,
+    metrics, winner, reason = evaluate_turn_outputs(
+        question, ref, base_out.answer if base_out else None, ft_out.answer if ft_out else None, use_llm_judge=True
     )
-    return ChatResponse(
-        question=question,
-        mode=req.mode,
-        reference_answer=ref_answer,
-        base=base_out,
-        fine_tuned=ft_out,
-        metrics=metrics,
-        judge_winner=judge_winner,
-        judge_reason=judge_reason,
-    )
+    return ChatResponse(question=question, mode=req.mode, reference_answer=ref, base=base_out, fine_tuned=ft_out, metrics=metrics, judge_winner=winner, judge_reason=reason)

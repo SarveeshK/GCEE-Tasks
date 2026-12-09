@@ -5,8 +5,8 @@ from typing import Any, Iterator
 
 import pymupdf
 
-_HYPHEN_BREAK_RE = re.compile(r"([A-Za-z]+)-\s+([A-Za-z]+)")
-_MULTI_SPACE_RE = re.compile(r"\s+")
+_HYPHEN_RE = re.compile(r"([A-Za-z]+)-\s+([A-Za-z]+)")
+_SPACE_RE = re.compile(r"\s+")
 
 
 @dataclass(slots=True)
@@ -22,13 +22,8 @@ class DocumentChunk:
 
 
 def clean_page_text(raw_text: str) -> str:
-    lines = [
-        line.strip()
-        for line in raw_text.splitlines()
-        if line.strip() and not (line.strip().isdigit() and len(line.strip()) <= 4)
-    ]
-    joined = " ".join(lines)
-    return _MULTI_SPACE_RE.sub(" ", _HYPHEN_BREAK_RE.sub(r"\1\2", joined)).strip()
+    lines = [line.strip() for line in raw_text.splitlines() if line.strip() and not (line.strip().isdigit() and len(line.strip()) <= 4)]
+    return _SPACE_RE.sub(" ", _HYPHEN_RE.sub(r"\1\2", " ".join(lines))).strip()
 
 
 def iter_clean_pages(pdf_path: Path) -> Iterator[tuple[int, str]]:
@@ -39,20 +34,13 @@ def iter_clean_pages(pdf_path: Path) -> Iterator[tuple[int, str]]:
                 yield page_idx, cleaned
 
 
-def chunk_pdf(
-    pdf_path: Path,
-    source_group: str,
-    chunk_size: int = 450,
-    overlap: int = 75,
-) -> list[DocumentChunk]:
+def chunk_pdf(pdf_path: Path, source_group: str, chunk_size: int = 450, overlap: int = 75) -> list[DocumentChunk]:
     chunks: list[DocumentChunk] = []
-    step = chunk_size - overlap
-    chunk_idx = 0
+    step, chunk_idx = chunk_size - overlap, 0
 
     for page_num, text in iter_clean_pages(pdf_path):
         words = text.split()
         for start in range(0, len(words), step):
-            window = words[start : start + chunk_size]
             chunk_idx += 1
             chunks.append(
                 DocumentChunk(
@@ -60,10 +48,9 @@ def chunk_pdf(
                     source_group=source_group,
                     source_file=pdf_path.name,
                     page=page_num,
-                    text=" ".join(window),
+                    text=" ".join(words[start : start + chunk_size]),
                 )
             )
             if start + chunk_size >= len(words):
                 break
-
     return chunks

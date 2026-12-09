@@ -2,31 +2,23 @@ import argparse
 from pathlib import Path
 from tqdm import tqdm
 
-from src.core.config import load_config
 from src.core.io_utils import write_jsonl
 from src.core.pdf_processor import chunk_pdf
 
 
-def run(pdf_dir: Path, group: str) -> None:
-    cfg = load_config()
+def run(pdf_dir: Path, group: str, chunk_size: int = 450, overlap: int = 75) -> None:
     pdf_files = sorted(pdf_dir.glob("*.pdf"))
     if not pdf_files:
         raise FileNotFoundError(f"No PDFs found in {pdf_dir.resolve()}")
 
-    chunks = []
-    for pdf_path in tqdm(pdf_files, desc=f"Chunking [{group}]"):
-        chunks.extend(
-            chunk_pdf(
-                pdf_path,
-                source_group=group,
-                chunk_size=cfg.chunk_size_words,
-                overlap=cfg.chunk_overlap_words,
-            )
-        )
-
-    chunks_path = cfg.data_dir / "chunks" / f"{group}_chunks.jsonl"
-    write_jsonl(chunks_path, (c.to_dict() for c in chunks))
-    print(f"Saved {len(chunks)} chunks -> {chunks_path}")
+    chunks = [
+        chunk
+        for pdf_path in tqdm(pdf_files, desc=f"Chunking [{group}]")
+        for chunk in chunk_pdf(pdf_path, source_group=group, chunk_size=chunk_size, overlap=overlap)
+    ]
+    out_path = Path("data/chunks") / f"{group}_chunks.jsonl"
+    write_jsonl(out_path, (c.to_dict() for c in chunks))
+    print(f"Saved {len(chunks)} chunks -> {out_path}")
 
 
 if __name__ == "__main__":

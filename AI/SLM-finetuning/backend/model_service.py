@@ -1,5 +1,3 @@
-"""Model lifecycle management, readiness guards, and text generation helpers."""
-
 import importlib.util
 import os
 from pathlib import Path
@@ -20,147 +18,97 @@ from backend.config import (
 from backend.schemas import ModelOutput
 
 
+def _get_hf_cache() -> str:
+    hf_cache = os.environ["HF_HOME"]
+    try:
+        Path(hf_cache).mkdir(parents=True, exist_ok=True)
+        return hf_cache
+    except OSError:
+        fallback = str(PROJECT_ROOT / ".hf_cache")
+        os.environ["HF_HOME"] = fallback
+        Path(fallback).mkdir(parents=True, exist_ok=True)
+        return fallback
+
+
 def load_models_into_state(state: Any) -> None:
-    """Load the base Qwen3 model and standalone/LoRA fine-tuned model onto FastAPI app.state."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    finetuned_path = resolve_project_path("FINETUNED_MODEL_PATH", DEFAULT_FINETUNED_REL)
+    ft_path = resolve_project_path("FINETUNED_MODEL_PATH", DEFAULT_FINETUNED_REL)
     adapter_path = resolve_project_path("ADAPTER_PATH", DEFAULT_ADAPTER_REL)
 
     state.device = device
-    state.finetuned_path = str(finetuned_path)
+    state.finetuned_path = str(ft_path)
     state.adapter_path = str(adapter_path)
     state.model_mode = "base_only"
-    state.base_loaded = False
-    state.finetuned_loaded = False
-    state.adapter_loaded = False
-    state.base_model = None
-    state.base_tokenizer = None
-    state.ft_model = None
-    state.ft_tokenizer = None
-    state.model = None
-    state.tokenizer = None
+    state.base_loaded = state.finetuned_loaded = state.adapter_loaded = False
+    state.base_model = state.base_tokenizer = state.ft_model = state.ft_tokenizer = None
     state.load_reason = ""
 
-    hf_cache = os.environ["HF_HOME"]
     try:
-        try:
-            Path(hf_cache).mkdir(parents=True, exist_ok=True)
-        except OSError:
-            hf_cache = str(PROJECT_ROOT / ".hf_cache")
-            os.environ["HF_HOME"] = hf_cache
-            Path(hf_cache).mkdir(parents=True, exist_ok=True)
-
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
+        hf_cache = _get_hf_cache()
         dtype = torch.float16 if device == "cuda" else torch.float32
+
         tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_ID, cache_dir=hf_cache)
-        base_model = AutoModelForCausalLM.from_pretrained(
-            BASE_MODEL_ID,
-            torch_dtype=dtype,
-            cache_dir=hf_cache,
-        )
-        base_model.to(device)
-        base_model.eval()
+        base_model = AutoModelForCausalLM.from_pretrained(BASE_MODEL_ID, dtype=dtype, cache_dir=hf_cache)
+        base_model.to(device).eval()
 
-        state.base_tokenizer = tokenizer
-        state.base_model = base_model
-        state.tokenizer = tokenizer
-        state.model = base_model
-        state.base_loaded = True
+        state.base_tokenizer, state.base_model, state.base_loaded = tokenizer, base_model, True
 
-        has_standalone_ft = (
-            (finetuned_path / "config.json").exists()
-            and not (finetuned_path / "adapter_config.json").exists()
-        )
-        if has_standalone_ft:
-            ft_tokenizer = AutoTokenizer.from_pretrained(str(finetuned_path))
-            ft_model = AutoModelForCausalLM.from_pretrained(
-                str(finetuned_path),
-                torch_dtype=dtype,
-            )
-            ft_model.to(device)
-            ft_model.eval()
-            state.ft_tokenizer = ft_tokenizer
+        has_standalone = (ft_path / "config.json").exists() and not (ft_path / "adapter_config.json").exists()
+        if has_standalone:
+            state.ft_tokenizer = AutoTokenizer.from_pretrained(str(ft_path))
+            ft_model = AutoModelForCausalLM.from_pretrained(str(ft_path), dtype=dtype)
+            ft_model.to(device).eval()
             state.ft_model = ft_model
-            state.finetuned_loaded = True
-            state.adapter_loaded = True
+            state.finetuned_loaded = state.adapter_loaded = True
             state.model_mode = "standalone"
         elif adapter_path.exists() and importlib.util.find_spec("peft") is not None:
             from peft import PeftModel
 
             peft_model = PeftModel.from_pretrained(base_model, str(adapter_path))
-            peft_model.to(device)
-            peft_model.eval()
-            state.base_model = peft_model
-            state.ft_model = peft_model
+            peft_model.to(device).eval()
+            state.base_model = state.ft_model = peft_model
             state.ft_tokenizer = tokenizer
-            state.model = peft_model
-            state.finetuned_loaded = True
-            state.adapter_loaded = True
+            state.finetuned_loaded = state.adapter_loaded = True
             state.model_mode = "lora_adapter"
         else:
-            state.load_reason = (
-                f"Fine-tuned model not found at '{finetuned_path}' (or adapter at '{adapter_path}'). "
-                "Running in base-model mode."
-            )
+            state.load_reason = f"Fine-tuned model not found at '{ft_path}'. Running in base-only mode."
     except Exception as exc:
         state.load_reason = f"Failed to load model(s): {exc}"
 
 
 def unload_models_from_state(state: Any) -> None:
-    """Release loaded model and tokenizer references on shutdown."""
-    state.base_model = None
-    state.base_tokenizer = None
-    state.ft_model = None
-    state.ft_tokenizer = None
-    state.model = None
-    state.tokenizer = None
+    state.base_model = state.base_tokenizer = state.ft_model = state.ft_tokenizer = None
 
 
 def ensure_base_ready(state: Any) -> tuple[Any, Any]:
-    """Return (base_model, base_tokenizer) or raise HTTP 503 if not ready."""
-    model = getattr(state, "base_model", None) or getattr(state, "model", None)
-    tokenizer = getattr(state, "base_tokenizer", None) or getattr(state, "tokenizer", None)
-    if not getattr(state, "base_loaded", False) or model is None or tokenizer is None:
-        detail = getattr(state, "load_reason", "") or f"Base model '{BASE_MODEL_ID}' is not loaded."
-        raise HTTPException(status_code=503, detail=detail)
-    return model, tokenizer
+    if not getattr(state, "base_loaded", False) or not state.base_model or not state.base_tokenizer:
+        raise HTTPException(status_code=503, detail=getattr(state, "load_reason", "") or f"Base model '{BASE_MODEL_ID}' is not loaded.")
+    return state.base_model, state.base_tokenizer
 
 
 def ensure_finetuned_ready(state: Any) -> tuple[Any, Any]:
-    """Return (ft_model, ft_tokenizer) or raise HTTP 503 if fine-tuned model is not loaded."""
     ensure_base_ready(state)
     ft_ready = bool(getattr(state, "finetuned_loaded", False) or getattr(state, "adapter_loaded", False))
-    model = getattr(state, "ft_model", None) or getattr(state, "model", None)
-    tokenizer = getattr(state, "ft_tokenizer", None) or getattr(state, "tokenizer", None)
-    if not ft_ready or model is None or tokenizer is None:
-        detail = getattr(state, "load_reason", "") or (
-            f"Fine-tuned model not loaded. Expected standalone model at '{getattr(state, 'finetuned_path', DEFAULT_FINETUNED_REL)}'."
+    if not ft_ready or not state.ft_model or not state.ft_tokenizer:
+        raise HTTPException(
+            status_code=503,
+            detail=getattr(state, "load_reason", "") or f"Fine-tuned model not loaded from '{state.finetuned_path}'.",
         )
-        raise HTTPException(status_code=503, detail=detail)
-    return model, tokenizer
+    return state.ft_model, state.ft_tokenizer
 
 
 def generate_from_messages(
     model: Any, tokenizer: Any, chat_messages: list[dict[str, str]], max_new_tokens: int
 ) -> ModelOutput:
-    """Run closed-book chat-template inference and measure latency + word count."""
     messages = [{"role": "system", "content": active_system_prompt()}, *chat_messages]
     encoded = tokenizer.apply_chat_template(
-        messages,
-        tokenize=True,
-        add_generation_prompt=True,
-        enable_thinking=False,
-        return_tensors="pt",
+        messages, tokenize=True, add_generation_prompt=True, enable_thinking=False, return_tensors="pt"
     ).to(model.device)
 
-    if hasattr(encoded, "input_ids"):
-        input_ids = encoded["input_ids"]
-        attention_mask = encoded.get("attention_mask", torch.ones_like(input_ids))
-    else:
-        input_ids = encoded
-        attention_mask = torch.ones_like(input_ids)
-
+    input_ids = encoded["input_ids"] if hasattr(encoded, "input_ids") else encoded
+    attention_mask = encoded.get("attention_mask", torch.ones_like(input_ids)) if hasattr(encoded, "input_ids") else torch.ones_like(input_ids)
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
 
     start = time.perf_counter()
@@ -176,27 +124,15 @@ def generate_from_messages(
             top_k=20,
             pad_token_id=pad_id,
         )
-    latency_sec = round(time.perf_counter() - start, 4)
-
-    new_tokens = gen_ids[0][input_ids.shape[-1] :]
-    answer = tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
-    return ModelOutput(answer=answer, latency_sec=latency_sec, word_count=len(answer.split()))
+    latency = round(time.perf_counter() - start, 4)
+    answer = tokenizer.decode(gen_ids[0][input_ids.shape[-1] :], skip_special_tokens=True).strip()
+    return ModelOutput(answer=answer, latency_sec=latency, word_count=len(answer.split()))
 
 
 def generate_base(
-    state: Any,
-    model: Any,
-    tokenizer: Any,
-    chat_messages: list[dict[str, str]],
-    max_new_tokens: int,
+    state: Any, model: Any, tokenizer: Any, chat_messages: list[dict[str, str]], max_new_tokens: int
 ) -> ModelOutput:
-    """Generate using the base model, disabling LoRA adapters when running in lora_adapter mode."""
-    mode = getattr(state, "model_mode", "base_only")
-    use_disable = (
-        (mode == "lora_adapter" or (mode == "base_only" and getattr(state, "adapter_loaded", False)))
-        and hasattr(model, "disable_adapter")
-    )
-    if use_disable:
+    if getattr(state, "model_mode", "base_only") == "lora_adapter" and hasattr(model, "disable_adapter"):
         with model.disable_adapter():
             return generate_from_messages(model, tokenizer, chat_messages, max_new_tokens)
     return generate_from_messages(model, tokenizer, chat_messages, max_new_tokens)

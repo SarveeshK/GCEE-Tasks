@@ -1,10 +1,7 @@
-"""Configuration paths, stage file locations, and file-loading utilities for the backend."""
-
-import json
 import os
 from pathlib import Path
-from typing import Any
 
+from src.core.io_utils import read_jsonl
 from src.prompts import PERSONAS
 
 os.environ.setdefault("HF_HOME", r"S:\hf_cache")
@@ -24,56 +21,22 @@ STAGE_FILES: dict[str, Path] = {
     "test": DATA_DIR / "final" / "test.jsonl",
 }
 
-EVAL_SEARCH_DIRS = [
-    DATA_DIR / "eval",
-    PROJECT_ROOT,
-    DATA_DIR / "final",
-    PROJECT_ROOT / "colab",
-]
+EVAL_SEARCH_DIRS = [DATA_DIR / "eval", DATA_DIR / "final", PROJECT_ROOT]
 
 
 def resolve_project_path(env_var: str, default_rel: str) -> Path:
-    """Resolve an env-configured path relative to PROJECT_ROOT."""
     raw = os.getenv(env_var, default_rel).strip() or default_rel
-    path = Path(raw)
-    return path if path.is_absolute() else (PROJECT_ROOT / path)
-
-
-def load_jsonl(path: Path) -> list[dict[str, Any]]:
-    """Read a JSONL file into a list of dicts, returning [] if missing."""
-    if not path.exists():
-        return []
-    with path.open("r", encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
-
-
-def load_json_or_jsonl(path: Path) -> list[dict[str, Any]]:
-    """Read either a JSON array file or a JSONL file into a list of dicts."""
-    if not path.exists():
-        return []
-    text = path.read_text(encoding="utf-8").strip()
-    if not text:
-        return []
-    if text.startswith("["):
-        data = json.loads(text)
-        return data if isinstance(data, list) else []
-    return [json.loads(line) for line in text.splitlines() if line.strip()]
+    p = Path(raw)
+    return p if p.is_absolute() else (PROJECT_ROOT / p)
 
 
 def find_eval_file(filename: str) -> Path | None:
-    """Locate an evaluation artifact across known search directories."""
-    for directory in EVAL_SEARCH_DIRS:
-        candidate = directory / filename
-        if candidate.exists():
-            return candidate
-    return None
+    return next((d / filename for d in EVAL_SEARCH_DIRS if (d / filename).exists()), None)
 
 
 def active_system_prompt() -> str:
-    """Return the system prompt embedded in training data, or the default persona."""
-    for row in load_jsonl(STAGE_FILES["train"])[:1]:
-        msgs = row.get("messages", [])
-        sys_msg = next((m.get("content", "") for m in msgs if m.get("role") == "system"), "")
+    for row in read_jsonl(STAGE_FILES["train"])[:1]:
+        sys_msg = next((m.get("content", "") for m in row.get("messages", []) if m.get("role") == "system"), "")
         if sys_msg.strip():
             return sys_msg.strip()
     return PERSONAS.slm_assistant

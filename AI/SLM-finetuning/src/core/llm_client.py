@@ -6,15 +6,7 @@ import time
 from typing import Any
 
 import httpx
-from openai import (
-    AsyncOpenAI,
-    AuthenticationError,
-    BadRequestError,
-    NotFoundError,
-    PermissionDeniedError,
-    RateLimitError,
-)
-from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_exponential
+from openai import AsyncOpenAI, AuthenticationError, BadRequestError, NotFoundError, PermissionDeniedError, RateLimitError
 
 from src.core.config import LLMConfig
 
@@ -22,279 +14,143 @@ _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
 
 
 def classify_llm_error(exc: Exception) -> str:
-    """Classify OpenAI-compatible API exceptions for fail-fast and failover handling."""
     if isinstance(exc, (AuthenticationError, PermissionDeniedError)):
         return "auth_error"
     if isinstance(exc, NotFoundError):
         return "not_found"
     if isinstance(exc, RateLimitError):
         return "rate_limited"
-
-    err_str = str(exc)
-    lower = err_str.lower()
-    if "authenticationerror" in lower or "401" in err_str or "invalid api key" in lower:
+    s, low = str(exc), str(exc).lower()
+    if "401" in s or "invalid api key" in low:
         return "auth_error"
-    if (
-        "notfounderror" in lower
-        or "404" in err_str
-        or "model_not_found" in lower
-        or "does not exist" in lower
-    ):
+    if "404" in s or "model_not_found" in low or "does not exist" in low:
         return "not_found"
-    if "ratelimiterror" in lower or "429" in err_str:
+    if "429" in s or "rate" in low:
         return "rate_limited"
     return "error"
 
 
-def _parse_retry_after(exc: Exception) -> float | None:
-    response = getattr(exc, "response", None)
-    headers = getattr(response, "headers", None)
-    if not headers:
-        return None
-    raw = headers.get("retry-after") or headers.get("Retry-After")
-    if raw is None:
-        return None
-    try:
-        return max(1.0, float(raw))
-    except ValueError:
-        return None
-
-
-async def fetch_active_models(cfg: LLMConfig, timeout: float = 15.0) -> list[str]:
-    """Query {base_url}/models and return active model IDs available for the API key."""
-    url = f"{cfg.base_url.rstrip('/')}/models"
-    headers = {"Authorization": f"Bearer {cfg.api_key}"}
-    async with httpx.AsyncClient(timeout=timeout) as http_client:
-        response = await http_client.get(url, headers=headers)
-        response.raise_for_status()
-        payload = response.json()
-
-    items = payload.get("data", []) if isinstance(payload, dict) else []
-    model_ids = [
-        str(item["id"])
-        for item in items
-        if isinstance(item, dict) and item.get("id") and item.get("active", True) is not False
-    ]
-    return sorted(model_ids)
-
-
-async def print_pool_models(endpoints: tuple[LLMConfig, ...]) -> None:
-    """Fetch and print active model IDs for each configured endpoint in the pool."""
-    for cfg in endpoints:
-        try:
-            models = await fetch_active_models(cfg)
-            print(f"[{cfg.name}] {cfg.base_url.rstrip('/')}/models ({len(models)} active):")
-            for model_id in models:
-                marker = " (configured)" if model_id == cfg.model else ""
-                print(f"  - {model_id}{marker}")
-        except Exception as exc:
-            print(f"[{cfg.name}] Failed to query {cfg.base_url}: {exc}")
-
-
 def extract_json(raw_text: str) -> Any:
-    """Safely parses JSON even if the model wraps it in markdown fences or extra text."""
     text = raw_text.strip()
-    match = _JSON_BLOCK_RE.search(text)
-    if match:
-        text = match.group(1).strip()
-
+    m = _JSON_BLOCK_RE.search(text)
+    if m:
+        text = m.group(1).strip()
     try:
         return json.loads(text)
     except json.JSONDecodeError:
         for open_ch, close_ch in (("[", "]"), ("{", "}")):
-            start = text.find(open_ch)
-            end = text.rfind(close_ch)
-            if start != -1 and end != -1 and end > start:
+            start, end = text.find(open_ch), text.rfind(close_ch)
+            if start != -1 and end > start:
                 return json.loads(text[start : end + 1])
         raise
 
 
+async def print_pool_models(endpoints: tuple[LLMConfig, ...]) -> None:
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        for cfg in endpoints:
+            try:
+                resp = await client.get(f"{cfg.base_url.rstrip('/')}/models", headers={"Authorization": f"Bearer {cfg.api_key}"})
+                resp.raise_for_status()
+                items = resp.json().get("data", [])
+                ids = sorted(str(i["id"]) for i in items if isinstance(i, dict) and i.get("id") and i.get("active", True) is not False)
+                print(f"[{cfg.name}] ({len(ids)} active): " + ", ".join(ids[:10]))
+            except Exception as exc:
+                print(f"[{cfg.name}] Failed: {exc}")
+
+
 @dataclass
-class _EndpointSlot:
+class _Slot:
     cfg: LLMConfig
     client: AsyncOpenAI
-    semaphore: asyncio.Semaphore
+    sem: asyncio.Semaphore
     cooldown_until: float = 0.0
     disabled: bool = False
-    consecutive_429: int = 0
-    success_count: int = 0
-    rate_limit_count: int = 0
-    error_count: int = 0
-    _in_flight: int = field(default=0, repr=False)
+    ok: int = 0
+    err: int = 0
+    in_flight: int = field(default=0, repr=False)
 
 
 class AsyncEndpointPool:
-    """Round-robin async pool across multiple OpenAI-compatible API endpoints with 429 cooldown failover."""
-
-    def __init__(
-        self,
-        endpoints: tuple[LLMConfig, ...],
-        base_cooldown_sec: float = 30.0,
-        max_cooldown_sec: float = 240.0,
-    ) -> None:
+    def __init__(self, endpoints: tuple[LLMConfig, ...]) -> None:
         if not endpoints:
             raise ValueError("AsyncEndpointPool requires at least one endpoint.")
-        self._slots = [
-            _EndpointSlot(
-                cfg=cfg,
-                client=AsyncOpenAI(
-                    api_key=cfg.api_key,
-                    base_url=cfg.base_url,
-                    default_headers={"X-Title": "CCAC-OGMP-SLM-Pipeline"},
-                ),
-                semaphore=asyncio.Semaphore(cfg.max_concurrency),
-            )
-            for cfg in endpoints
-        ]
-        self._base_cooldown_sec = base_cooldown_sec
-        self._max_cooldown_sec = max_cooldown_sec
+        self._slots = [_Slot(c, AsyncOpenAI(api_key=c.api_key, base_url=c.base_url), asyncio.Semaphore(c.max_concurrency)) for c in endpoints]
         self._cursor = 0
         self._lock = asyncio.Lock()
-
-    @property
-    def active_count(self) -> int:
-        return sum(1 for s in self._slots if not s.disabled)
 
     @property
     def total_capacity(self) -> int:
         return sum(s.cfg.max_concurrency for s in self._slots if not s.disabled)
 
-    @retry(
-        retry=retry_if_not_exception_type(
-            (
-                AuthenticationError,
-                PermissionDeniedError,
-                NotFoundError,
-                BadRequestError,
-                RateLimitError,
-            )
-        ),
-        wait=wait_exponential(min=2, max=20),
-        stop=stop_after_attempt(3),
-        reraise=True,
-    )
-    async def _invoke_slot(
-        self, slot: _EndpointSlot, system_prompt: str, user_prompt: str, temperature: float
-    ) -> Any:
-        kwargs: dict[str, Any] = {
-            "model": slot.cfg.model,
-            "temperature": temperature,
-            "max_tokens": 4096,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-        }
-        lower_model = slot.cfg.model.lower()
-        if "gpt-oss" in lower_model:
-            kwargs["reasoning_effort"] = "low"
-        elif "qwen" in lower_model:
-            kwargs["reasoning_effort"] = "none"
-
-        response = await slot.client.chat.completions.create(**kwargs)
-        content = (response.choices[0].message.content or "").strip()
-        if not content:
-            raise ValueError("Empty response from model")
-        return extract_json(content)
-
-    async def _acquire_ready_slot(self) -> _EndpointSlot:
+    async def _next_slot(self) -> _Slot:
         while True:
             async with self._lock:
-                enabled = [s for s in self._slots if not s.disabled]
-                if not enabled:
-                    raise RuntimeError(
-                        "All configured API endpoints are disabled (401/404). Check endpoints.json or .env."
-                    )
-
-                now = time.monotonic()
-                n = len(self._slots)
+                active = [s for s in self._slots if not s.disabled]
+                if not active:
+                    raise RuntimeError("All configured API endpoints are disabled (401/404).")
+                now, n = time.monotonic(), len(self._slots)
                 for offset in range(n):
                     idx = (self._cursor + offset) % n
-                    slot = self._slots[idx]
-                    if (
-                        not slot.disabled
-                        and now >= slot.cooldown_until
-                        and slot._in_flight < slot.cfg.max_concurrency
-                    ):
-                        slot._in_flight += 1
+                    s = self._slots[idx]
+                    if not s.disabled and now >= s.cooldown_until and s.in_flight < s.cfg.max_concurrency:
+                        s.in_flight += 1
                         self._cursor = (idx + 1) % n
-                        return slot
+                        return s
+                wait = 0.25 if any(now >= s.cooldown_until for s in active) else min(max(0.5, min(s.cooldown_until for s in active) - now), 5.0)
+            await asyncio.sleep(wait)
 
-                non_cooling = [s for s in enabled if now >= s.cooldown_until]
-                if non_cooling:
-                    wait_sec = 0.25
-                else:
-                    earliest = min(s.cooldown_until for s in enabled)
-                    wait_sec = min(max(0.5, earliest - now), 5.0)
-
-            await asyncio.sleep(wait_sec)
-
-    async def generate_json(
-        self, system_prompt: str, user_prompt: str, temperature: float = 0.3
-    ) -> Any:
-        max_attempts = max(len(self._slots) * 3, 6)
-        content_retries = 0
+    async def generate_json(self, system_prompt: str, user_prompt: str, temperature: float = 0.3) -> Any:
+        attempts = max(len(self._slots) * 3, 6)
         last_exc: Exception | None = None
 
-        for _ in range(max_attempts):
-            slot = await self._acquire_ready_slot()
+        for _ in range(attempts):
+            slot = await self._next_slot()
             try:
-                async with slot.semaphore:
+                async with slot.sem:
+                    kwargs: dict[str, Any] = {
+                        "model": slot.cfg.model,
+                        "temperature": temperature,
+                        "max_tokens": 4096,
+                        "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
+                    }
+                    low = slot.cfg.model.lower()
+                    if "gpt-oss" in low:
+                        kwargs["reasoning_effort"] = "low"
+                    elif "qwen" in low:
+                        kwargs["reasoning_effort"] = "none"
+
                     try:
-                        result = await self._invoke_slot(slot, system_prompt, user_prompt, temperature)
-                        slot.consecutive_429 = 0
-                        slot.success_count += 1
+                        resp = await slot.client.chat.completions.create(**kwargs)
+                        text = (resp.choices[0].message.content or "").strip()
+                        if not text:
+                            raise ValueError("Empty response")
+                        data = extract_json(text)
+                        slot.ok += 1
                         if slot.cfg.request_delay_sec > 0:
                             await asyncio.sleep(slot.cfg.request_delay_sec)
-                        return result
+                        return data
                     except Exception as exc:
                         last_exc = exc
-                        err_kind = classify_llm_error(exc)
-                        if err_kind in ("auth_error", "not_found"):
+                        kind = classify_llm_error(exc)
+                        slot.err += 1
+                        if kind in ("auth_error", "not_found"):
                             slot.disabled = True
-                            slot.error_count += 1
-                            print(
-                                f"\n[ENDPOINT DISABLED] {slot.cfg.name} ({slot.cfg.model}) "
-                                f"hit {err_kind}: {exc}"
-                            )
-                        elif err_kind == "rate_limited":
-                            slot.consecutive_429 += 1
-                            slot.rate_limit_count += 1
-                            retry_after = _parse_retry_after(exc)
-                            backoff = min(
-                                self._base_cooldown_sec * (2 ** min(slot.consecutive_429 - 1, 3)),
-                                self._max_cooldown_sec,
-                            )
-                            cooldown = retry_after if retry_after is not None else backoff
-                            slot.cooldown_until = time.monotonic() + cooldown
-                            print(
-                                f"\n[429 COOLDOWN] {slot.cfg.name} ({slot.cfg.model}) "
-                                f"cooling down {cooldown:.0f}s; routing to next endpoint."
-                            )
-                        elif isinstance(exc, (ValueError, json.JSONDecodeError)) and content_retries < 3:
-                            content_retries += 1
-                            slot.error_count += 1
-                            print(
-                                f"\n[RETRY CONTENT] {slot.cfg.name} returned invalid/empty JSON; "
-                                f"retrying on next endpoint ({content_retries}/3)."
-                            )
-                        else:
-                            slot.error_count += 1
+                            print(f"\n[DISABLED] {slot.cfg.name}: {exc}")
+                        elif kind == "rate_limited":
+                            slot.cooldown_until = time.monotonic() + 30.0
+                            print(f"\n[429 COOLDOWN] {slot.cfg.name} pausing 30s.")
+                        elif isinstance(exc, (BadRequestError,)):
                             raise
+                        elif not isinstance(exc, (ValueError, json.JSONDecodeError)):
+                            await asyncio.sleep(2.0)
             finally:
                 async with self._lock:
-                    slot._in_flight = max(0, slot._in_flight - 1)
+                    slot.in_flight = max(0, slot.in_flight - 1)
 
-        raise RuntimeError(
-            f"Exhausted {max_attempts} failover attempts across endpoint pool: {last_exc}"
-        )
+        raise RuntimeError(f"Exhausted {attempts} API attempts: {last_exc}")
 
     def summary(self) -> str:
-        parts = [
-            f"{s.cfg.name}(ok={s.success_count},429={s.rate_limit_count},err={s.error_count}{',OFF' if s.disabled else ''})"
-            for s in self._slots
-        ]
-        return " | ".join(parts)
+        return " | ".join(f"{s.cfg.name}(ok={s.ok},err={s.err}{',OFF' if s.disabled else ''})" for s in self._slots)
 
     async def close(self) -> None:
         await asyncio.gather(*(s.client.close() for s in self._slots), return_exceptions=True)

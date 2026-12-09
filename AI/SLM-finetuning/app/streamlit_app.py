@@ -21,46 +21,37 @@ def api_get(base_url: str, path: str, params: dict | None = None, timeout: float
 def api_post(base_url: str, path: str, payload: dict, timeout: float = 180.0) -> dict:
     resp = requests.post(f"{base_url.rstrip('/')}{path}", json=payload, timeout=timeout)
     if resp.status_code == 503:
-        detail = resp.json().get("detail", "Model is not loaded on the backend.")
-        raise RuntimeError(detail)
+        raise RuntimeError(resp.json().get("detail", "Model is not loaded on the backend."))
     resp.raise_for_status()
     return resp.json()
 
 
-HIDDEN_METRICS = {"Embedding Sim (0-1)", "Judge Relevance (1-5)", "ROUGE-1", "ROUGE-2"}
-
-
-def format_metric_rows(rows: list[dict]) -> list[dict[str, str]]:
+def format_metric_rows(rows: list[dict] | None) -> list[dict[str, str]]:
+    if not rows:
+        return []
     return [
         {
-            "Metric": str(row["metric"]),
-            "Base Model": str(row["base_model"]),
-            "Fine-Tuned Model": str(row["fine_tuned_model"]),
-            "Delta": str(row["delta"]),
+            "Metric": str(r["metric"]),
+            "Base Model": str(r["base_model"]),
+            "Fine-Tuned Model": str(r["fine_tuned_model"]),
+            "Delta": str(r["delta"]),
         }
-        for row in rows
-        if str(row.get("metric", "")) not in HIDDEN_METRICS
+        for r in rows
     ]
 
 
-def build_turn_metrics(
-    base_res: dict | None, ft_res: dict | None, extra_metrics: list[dict] | None
-) -> list[dict[str, str]]:
-    return format_metric_rows(extra_metrics) if extra_metrics else []
-
-
-def render_header() -> None:
-    st.title("Domain-Specific SLM Fine-Tuning")
-    st.caption(
-        "Model: Qwen/Qwen3-0.6B (~600M params) | Method: Unquantized LoRA SFT (r=16, alpha=32, lr=1e-4)"
-    )
+def show_three_way(gt: str, base_ans: str, ft_ans: str) -> None:
+    c1, c2, c3 = st.columns(3)
+    for col, title, text in ((c1, "Ground Truth", gt), (c2, "Base Model", base_ans), (c3, "Fine-Tuned Model", ft_ans)):
+        with col:
+            st.subheader(title)
+            st.write(text)
 
 
 def render_turn_response(turn: dict) -> None:
-    base_res = turn.get("base")
-    ft_res = turn.get("fine_tuned")
+    base_res, ft_res = turn.get("base"), turn.get("fine_tuned")
 
-    if base_res is not None and ft_res is not None:
+    if base_res and ft_res:
         col_base, col_ft = st.columns(2)
         with col_base:
             st.subheader("Base Model")
@@ -70,31 +61,26 @@ def render_turn_response(turn: dict) -> None:
             st.subheader("Fine-Tuned Model")
             st.write(ft_res["answer"])
             st.caption(f"Words: {ft_res['word_count']}")
-    elif base_res is not None:
+    elif base_res:
         st.subheader("Base Model")
         st.write(base_res["answer"])
         st.caption(f"Words: {base_res['word_count']}")
-    elif ft_res is not None:
+    elif ft_res:
         st.write(ft_res["answer"])
         st.caption(f"Words: {ft_res['word_count']}")
 
-    if base_res is not None and ft_res is not None and turn.get("judge_reason"):
-        winner_map = {
-            "fine_tuned": "Fine-Tuned Model",
-            "base": "Base Model",
-            "tie": "Tie",
-        }
-        winner_raw = str(turn.get("judge_winner") or "").lower()
-        winner_label = winner_map.get(winner_raw, winner_raw or "-")
-        st.info(f"Judge Winner: {winner_label} | Reason: {turn['judge_reason']}")
+    if base_res and ft_res and turn.get("judge_reason"):
+        winner_map = {"fine_tuned": "Fine-Tuned Model", "base": "Base Model", "tie": "Tie"}
+        w_raw = str(turn.get("judge_winner") or "").lower()
+        st.info(f"Judge Winner: {winner_map.get(w_raw, w_raw or '-')} | Reason: {turn['judge_reason']}")
 
     if turn.get("reference_answer"):
         with st.expander("Ground Truth Reference", expanded=True):
             st.write(turn["reference_answer"])
 
-    metric_rows = build_turn_metrics(base_res, ft_res, turn.get("metrics"))
-    if metric_rows:
-        st.table(metric_rows)
+    rows = format_metric_rows(turn.get("metrics"))
+    if rows:
+        st.table(rows)
 
 
 def render_chatbot_tab(api_url: str, health: dict, eval_files_found: bool) -> None:
@@ -103,134 +89,81 @@ def render_chatbot_tab(api_url: str, health: dict, eval_files_found: bool) -> No
 
     base_loaded = bool(health.get("base_loaded"))
     ft_ready = bool(health.get("finetuned_loaded") or health.get("adapter_loaded"))
-    mode_options = [
-        "Base Model Only",
-        "Compare (Base vs. Fine-Tuned)",
-        "Fine-Tuned Assistant Only",
-    ]
-    default_idx = 0 if (not ft_ready or not eval_files_found) else 1
-    mode_label = st.sidebar.radio(
-        "Chat response mode",
-        mode_options,
-        index=default_idx,
-    )
-    mode_map = {
-        "Base Model Only": "base",
-        "Compare (Base vs. Fine-Tuned)": "compare",
-        "Fine-Tuned Assistant Only": "fine_tuned",
-    }
-    mode = mode_map[mode_label]
-    can_chat = (
-        base_loaded
-        if mode == "base"
-        else (base_loaded and ft_ready if mode == "compare" else ft_ready)
-    )
+    mode_options = ["Base Model Only", "Compare (Base vs. Fine-Tuned)", "Fine-Tuned Assistant Only"]
+    mode_label = st.sidebar.radio("Chat response mode", options=mode_options, index=0 if (not ft_ready or not eval_files_found) else 1)
 
     if st.sidebar.button("Clear chat history"):
         st.session_state.chat_turns = []
         st.rerun()
 
-    top_prompt_box = st.container()
-    history_box = st.container()
+    if not base_loaded:
+        st.warning("Base model is not loaded on the FastAPI backend.")
+    elif not ft_ready:
+        st.info("Fine-tuned weights not found yet — running with Base Model Only.")
 
-    with top_prompt_box:
-        user_prompt = st.chat_input("Ask a question...", disabled=not can_chat)
-        if mode == "base" and not base_loaded:
-            reason = health.get("load_reason")
-            msg = f"Base model (Qwen/Qwen3-0.6B) is not loaded on the backend: {reason}" if reason else "Base model (Qwen/Qwen3-0.6B) is not loaded on the backend."
-            st.warning(msg)
-        elif mode != "base" and not ft_ready:
-            expected = health.get("finetuned_path") or health.get("adapter_path", "models/qwen3-0.6b-finetuned")
-            st.info(
-                f"Fine-tuned model is not loaded on backend (expected path: {expected}). "
-                "Select 'Base Model Only' to test the pure base model."
-            )
+    mode = {"Base Model Only": "base", "Compare (Base vs. Fine-Tuned)": "compare", "Fine-Tuned Assistant Only": "fine_tuned"}[mode_label]
+    can_chat = base_loaded and (mode == "base" or ft_ready)
 
-    with history_box:
-        for turn in st.session_state.chat_turns:
-            with st.chat_message("user"):
-                st.write(turn["question"])
+    user_prompt = st.chat_input("Ask a question about domain standards, equipment, or mitigation...", disabled=not can_chat)
+
+    for turn in st.session_state.chat_turns:
+        with st.chat_message("user"):
+            st.write(turn["question"])
+        with st.chat_message("assistant"):
+            render_turn_response(turn)
+
+    if user_prompt and can_chat:
+        with st.chat_message("user"):
+            st.write(user_prompt)
+
+        history = []
+        for t in st.session_state.chat_turns[-4:]:
+            history.append({"role": "user", "content": t["question"]})
+            ans = (t["fine_tuned"]["answer"] if (mode != "base" and t.get("fine_tuned")) else (t["base"]["answer"] if t.get("base") else ""))
+            if ans:
+                history.append({"role": "assistant", "content": ans})
+        history.append({"role": "user", "content": user_prompt})
+
+        try:
             with st.chat_message("assistant"):
+                with st.spinner("Generating response via FastAPI..."):
+                    res = api_post(api_url, "/chat", {"messages": history, "mode": mode, "max_new_tokens": 256})
+                turn = {
+                    "question": res["question"],
+                    "base": res.get("base"),
+                    "fine_tuned": res.get("fine_tuned"),
+                    "reference_answer": res.get("reference_answer"),
+                    "metrics": res.get("metrics"),
+                    "judge_winner": res.get("judge_winner"),
+                    "judge_reason": res.get("judge_reason"),
+                }
                 render_turn_response(turn)
-
-        if user_prompt and can_chat:
-            with st.chat_message("user"):
-                st.write(user_prompt)
-
-            history_payload: list[dict[str, str]] = []
-            for turn in st.session_state.chat_turns[-4:]:
-                asst_ans = (
-                    turn["fine_tuned"]["answer"]
-                    if (mode != "base" and turn.get("fine_tuned") is not None)
-                    else (
-                        turn["base"]["answer"]
-                        if turn.get("base") is not None
-                        else (turn["fine_tuned"]["answer"] if turn.get("fine_tuned") is not None else "")
-                    )
-                )
-                history_payload.append({"role": "user", "content": turn["question"]})
-                if asst_ans:
-                    history_payload.append({"role": "assistant", "content": asst_ans})
-            history_payload.append({"role": "user", "content": user_prompt})
-
-            payload = {
-                "messages": history_payload,
-                "mode": mode,
-                "max_new_tokens": 256,
-            }
-            try:
-                with st.chat_message("assistant"):
-                    with st.spinner("Generating response via FastAPI..."):
-                        res = api_post(api_url, "/chat", payload)
-                    turn_record = {
-                        "question": res["question"],
-                        "base": res.get("base"),
-                        "fine_tuned": res.get("fine_tuned"),
-                        "reference_answer": res.get("reference_answer"),
-                        "metrics": res.get("metrics"),
-                        "judge_winner": res.get("judge_winner"),
-                        "judge_reason": res.get("judge_reason"),
-                    }
-                    render_turn_response(turn_record)
-                st.session_state.chat_turns.append(turn_record)
-            except RuntimeError as exc:
-                st.info(str(exc))
+            st.session_state.chat_turns.append(turn)
+        except RuntimeError as exc:
+            st.info(str(exc))
 
 
 def render_metrics_tab(api_url: str, bench: dict) -> None:
-    if bench.get("judge_used"):
-        judges = ", ".join(bench.get("judge_models") or []) or "Separate LLM Judge"
-        st.caption(
-            f"Base Qwen3-0.6B vs. Fine-Tuned evaluation scored by Judge LLM ({judges}) across {bench['total_samples']} questions."
-        )
-    else:
-        st.caption("Base Qwen3-0.6B vs. Fine-Tuned evaluation metrics and training loss curves.")
+    judges = ", ".join(bench.get("judge_models") or []) or "Separate LLM Judge"
+    st.caption(
+        f"Base Qwen3-0.6B vs. Fine-Tuned scored by Judge LLM ({judges}) across {bench['total_samples']} questions."
+        if bench.get("judge_used")
+        else "Base Qwen3-0.6B vs. Fine-Tuned evaluation metrics and training loss curves."
+    )
 
     if not bench["eval_files_found"]:
-        st.info(
-            "Evaluation artifacts (llm_judge_report.json / base_answers_100.json / finetuned_answers_100.json) "
-            "are not present yet in data/eval/."
-        )
+        st.info("Evaluation files (llm_judge_report.json / base_answers_100.json / finetuned_answers_100.json) not found in data/eval/.")
 
-    card_rows = bench["metrics"][:5]
-    metric_cols = st.columns(len(card_rows))
-    for col, row in zip(metric_cols, card_rows):
-        col.metric(
-            f"Fine-Tuned {row['metric']}",
-            row["fine_tuned_model"],
-            delta=None if row["delta"] == "Not recorded" else f"{row['delta']} vs Base",
-        )
+    cards = bench["metrics"][:5]
+    for col, row in zip(st.columns(len(cards)), cards):
+        col.metric(f"Fine-Tuned {row['metric']}", row["fine_tuned_model"], delta=None if row["delta"] == "Not recorded" else f"{row['delta']} vs Base")
 
     st.table(format_metric_rows(bench["metrics"]))
 
     if bench.get("training_history"):
         st.subheader("Training & Validation Loss")
         chart_rows = [
-            {
-                "step": item.get("step", idx),
-                **({"train_loss": item["loss"]} if "loss" in item else {}),
-                **({"val_loss": item["eval_loss"]} if "eval_loss" in item else {}),
-            }
+            {"step": item.get("step", idx), **({"train_loss": item["loss"]} if "loss" in item else {}), **({"val_loss": item["eval_loss"]} if "eval_loss" in item else {})}
             for idx, item in enumerate(bench["training_history"])
             if "loss" in item or "eval_loss" in item
         ]
@@ -240,35 +173,12 @@ def render_metrics_tab(api_url: str, bench: dict) -> None:
         st.info("No training_history.json found in data/eval/ yet.")
 
     if bench["eval_files_found"] and bench["total_samples"] > 0:
-        sample_idx = int(
-            st.number_input(
-                f"Evaluation sample index (0 to {bench['total_samples'] - 1})",
-                min_value=0,
-                max_value=bench["total_samples"] - 1,
-                value=0,
-                step=1,
-            )
-        )
-        detail = api_get(api_url, "/benchmark", params={"index": sample_idx})
-        sample = detail["sample"]
+        idx = int(st.number_input(f"Evaluation sample index (0 to {bench['total_samples'] - 1})", min_value=0, max_value=bench["total_samples"] - 1, value=0, step=1))
+        sample = api_get(api_url, "/benchmark", params={"index": idx})["sample"]
         st.write(f"Question: {sample['question']}")
-
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.subheader("Ground Truth")
-            st.write(sample["ground_truth"])
-        with c2:
-            st.subheader("Base Model")
-            st.write(sample["base_answer"])
-        with c3:
-            st.subheader("Fine-Tuned Model")
-            st.write(sample["fine_tuned_answer"])
-
+        show_three_way(sample["ground_truth"], sample["base_answer"], sample["fine_tuned_answer"])
         if sample.get("judge_reason"):
-            st.info(
-                f"Judge Winner: {sample.get('judge_winner', '-')} | Reason: {sample['judge_reason']}"
-            )
-
+            st.info(f"Judge Winner: {sample.get('judge_winner', '-')} | Reason: {sample['judge_reason']}")
         if sample.get("sample_metrics"):
             st.caption("Per-question metrics (Base vs. Fine-Tuned)")
             st.table(format_metric_rows(sample["sample_metrics"]))
@@ -280,60 +190,27 @@ def render_error_and_dataset_tab(api_url: str, stats: dict, bench: dict) -> None
     win_counts = bench.get("win_counts")
     if win_counts:
         st.subheader("LLM Judge Head-to-Head Verdict")
-        w_cols = st.columns(3)
-        w_cols[0].metric("Fine-Tuned Won", str(win_counts.get("fine_tuned", 0)))
-        w_cols[1].metric("Tie", str(win_counts.get("tie", 0)))
-        w_cols[2].metric("Base Won", str(win_counts.get("base", 0)))
+        cols = st.columns(3)
+        cols[0].metric("Fine-Tuned Won", str(win_counts.get("fine_tuned", 0)))
+        cols[1].metric("Tie", str(win_counts.get("tie", 0)))
+        cols[2].metric("Base Won", str(win_counts.get("base", 0)))
 
     st.subheader("Error Analysis")
-    error_analysis = bench.get("error_analysis")
-    if error_analysis:
-        cat_rows = [
-            {
-                "Category": row["category"],
-                "Count": str(row["count"]),
-                "Share": str(row["share_pct"]),
-            }
-            for row in error_analysis["categories"]
-        ]
-        st.table(cat_rows)
-
-        lowest = error_analysis.get("lowest_examples", [])
+    ea = bench.get("error_analysis")
+    if ea:
+        st.table([{"Category": r["category"], "Count": str(r["count"]), "Share": str(r["share_pct"])} for r in ea["categories"]])
+        lowest = ea.get("lowest_examples", [])
         if lowest:
-            err_idx = int(
-                st.number_input(
-                    f"Inspect low-scoring example (0 to {len(lowest) - 1})",
-                    min_value=0,
-                    max_value=len(lowest) - 1,
-                    value=0,
-                    step=1,
-                )
-            )
+            err_idx = int(st.number_input(f"Inspect low-scoring example (0 to {len(lowest) - 1})", min_value=0, max_value=len(lowest) - 1, value=0, step=1))
             item = lowest[err_idx]
-            if item.get("overall_score") is not None:
-                st.caption(
-                    f"Index: {item['index']} | Category: {item['category']} | "
-                    f"ROUGE-L: {item['rougeL']:.4f} | Relevance: {item['relevance_score']:.2f}/5.0 | "
-                    f"Overall: {item['overall_score']:.2f}/10 | Winner: {item.get('judge_winner', '-')}"
-                )
-            else:
-                st.caption(
-                    f"Test Index: {item['index']} | Category: {item['category']} | "
-                    f"ROUGE-L: {item['rougeL']:.4f} | Relevance: {item['relevance_score']:.2f}/5.0"
-                )
+            st.caption(
+                f"Index: {item['index']} | Category: {item['category']} | ROUGE-L: {item['rougeL']:.4f} | Relevance: {item['relevance_score']:.2f}/5.0"
+                + (f" | Overall: {item['overall_score']:.2f}/10 | Winner: {item.get('judge_winner', '-')}" if item.get("overall_score") is not None else "")
+            )
             st.write(f"Question: {item['question']}")
             if item.get("judge_reason"):
                 st.info(f"Judge Reason: {item['judge_reason']}")
-            c1, c2, c3 = st.columns(3)
-            with c1:
-                st.subheader("Ground Truth")
-                st.write(item["ground_truth"])
-            with c2:
-                st.subheader("Base Model")
-                st.write(item["base_answer"])
-            with c3:
-                st.subheader("Fine-Tuned Model")
-                st.write(item["fine_tuned_answer"])
+            show_three_way(item["ground_truth"], item["base_answer"], item["fine_tuned_answer"])
     else:
         st.info("Evaluation breakdown will populate once llm_judge_report.json or eval outputs are in data/eval/.")
 
@@ -341,66 +218,47 @@ def render_error_and_dataset_tab(api_url: str, stats: dict, bench: dict) -> None
     cols = st.columns(3)
     cols[0].metric("Document chunks", f"{stats['chunks']:,}")
     cols[1].metric("Unique QA pairs", f"{stats['raw_qa']:,}")
-    cols[2].metric(
-        "Final splits (train/val/test)",
-        f"{stats['train']} / {stats['val']} / {stats['test']}",
-    )
+    cols[2].metric("Final splits (train/val/test)", f"{stats['train']} / {stats['val']} / {stats['test']}")
 
-    funnel_rows = [
+    st.table([
         {"Stage": "1. PDF Chunking", "Records": f"{stats['chunks']:,}", "Notes": "PyMuPDF 450-word chunks (75-word overlap)"},
         {"Stage": "2. Multi-Endpoint QA Gen", "Records": f"{stats['raw_qa']:,}", "Notes": "15-pass synthetic QA generation (inline deduplication)"},
         {"Stage": "3. Final Splits (80/10/10)", "Records": f"{stats['train']} / {stats['val']} / {stats['test']}", "Notes": "Qwen3 chat-formatted train/val/test splits"},
-    ]
-    st.table(funnel_rows)
+    ])
 
     stage_label = st.selectbox("Inspect pipeline stage", list(STAGE_OPTIONS.keys()))
     stage_key = STAGE_OPTIONS[stage_label]
-    total_for_stage = stats["stages"].get(stage_key, {}).get("count", 0)
-    if total_for_stage == 0:
+    total = stats["stages"].get(stage_key, {}).get("count", 0)
+    if total == 0:
         st.info(f"No records available for stage '{stage_label}'.")
         return
 
-    row_idx = int(
-        st.number_input(
-            f"Row index (0 to {total_for_stage - 1})",
-            min_value=0,
-            max_value=total_for_stage - 1,
-            value=0,
-            step=1,
-        )
-    )
-    sample = api_get(api_url, "/pipeline/sample", params={"stage": stage_key, "index": row_idx})
-    record = sample["record"]
-
+    row_idx = int(st.number_input(f"Row index (0 to {total - 1})", min_value=0, max_value=total - 1, value=0, step=1))
+    record = api_get(api_url, "/pipeline/sample", params={"stage": stage_key, "index": row_idx})["record"]
     if "messages" in record:
-        msgs = record["messages"]
-        user_q = next((m.get("content", "") for m in msgs if m.get("role") == "user"), "")
-        asst_a = next((m.get("content", "") for m in msgs if m.get("role") == "assistant"), "")
+        q = next((m.get("content", "") for m in record["messages"] if m.get("role") == "user"), "")
+        a = next((m.get("content", "") for m in record["messages"] if m.get("role") == "assistant"), "")
         c1, c2 = st.columns(2)
-        with c1:
-            st.subheader("Question")
-            st.write(user_q)
-        with c2:
-            st.subheader("Target Answer")
-            st.write(asst_a)
+        c1.subheader("Question")
+        c1.write(q)
+        c2.subheader("Target Answer")
+        c2.write(a)
     elif "question" in record and "answer" in record:
         c1, c2 = st.columns(2)
-        with c1:
-            st.subheader("Question")
-            st.write(record["question"])
-        with c2:
-            st.subheader("Answer")
-            st.write(record["answer"])
-
+        c1.subheader("Question")
+        c1.write(record["question"])
+        c2.subheader("Answer")
+        c2.write(record["answer"])
     st.caption("Raw JSON record")
     st.json(record)
 
 
 def main() -> None:
-    st.set_page_config(page_title="OGMP SLM Fine-Tuning Chatbot", layout="wide")
+    st.set_page_config(page_title="Domain-Specific SLM Fine-Tuning", layout="wide")
     api_url = st.sidebar.text_input("FastAPI backend URL", value=DEFAULT_API_URL)
 
-    render_header()
+    st.title("Domain-Specific SLM Fine-Tuning")
+    st.caption("Model: Qwen/Qwen3-0.6B (~600M params) | Method: Unquantized LoRA SFT (r=16, alpha=32, lr=1e-4)")
 
     try:
         health = api_get(api_url, "/health")
@@ -411,14 +269,11 @@ def main() -> None:
         return
 
     ft_flag = bool(health.get("finetuned_loaded") or health.get("adapter_loaded"))
-    mode_tag = health.get("model_mode", "base_only")
     st.sidebar.caption(
-        f"Backend: {health['status']} | Device: {health['device']} | Base: {health.get('base_loaded', False)} | Fine-Tuned: {ft_flag} ({mode_tag})"
+        f"Backend: {health['status']} | Device: {health['device']} | Base: {health.get('base_loaded', False)} | Fine-Tuned: {ft_flag} ({health.get('model_mode', 'base_only')})"
     )
 
-    tab_chat, tab_metrics, tab_analysis = st.tabs(
-        ["Chatbot", "Metrics & Loss Curves", "Evaluation & Dataset Overview"]
-    )
+    tab_chat, tab_metrics, tab_analysis = st.tabs(["Chatbot", "Metrics & Loss Curves", "Evaluation & Dataset Overview"])
     with tab_chat:
         render_chatbot_tab(api_url, health, bool(bench.get("eval_files_found")))
     with tab_metrics:
