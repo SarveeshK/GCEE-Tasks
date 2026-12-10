@@ -137,13 +137,39 @@ def judge_single_with_llm(question: str, ref: str | None, base_pred: str | None,
     if not endpoints or (not ref and not is_compare):
         return None, None, None, None
 
-    ref_text = ref or "(not provided - compare domain relevance, clarity, and absence of hallucination directly)"
+    ref_text = ref or "(not provided - evaluate technical domain accuracy, clarity, and absence of hallucination directly)"
     prompt = (
-        "Grade by SEMANTIC MEANING, clarity, and engineering correctness (NOT keyword overlap). "
-        "Reward accurate meaning and valid paraphrases; penalize hallucinations.\n"
+        "You are an expert oil & gas methane engineering evaluator grading two AI responses "
+        "(Base vs. Fine-Tuned).\n\n"
+        "EVALUATION PRINCIPLES:\n"
+        "- Compare SEMANTIC MEANING, conceptual equivalence, and engineering logic — NEVER grade by word-for-word or n-gram overlap.\n"
+        "- Reward concise, valid paraphrases using different wording or synonyms if the technical meaning, rule, or numerical relationship is identical to Ground Truth.\n"
+        "- Do NOT reward verbosity; penalize keyword-stuffed filler and fabricated numbers, units, formulas, or claims.\n\n"
+        "DETAILED SCORING RUBRIC:\n"
+        "1. relevance (1 to 5) — Meaning Alignment & Question Focus:\n"
+        "   - 5: Captures the exact core meaning of Ground Truth and directly answers every part of the question.\n"
+        "   - 4: Captures the main intended meaning accurately with slight missing nuance or extra detail.\n"
+        "   - 3: Partially relevant; conveys only part of Ground Truth's meaning or misses key focus.\n"
+        "   - 2: Weakly related; touches the broad topic but fails to answer the specific question.\n"
+        "   - 1: Completely off-topic, generic filler, or contradicts the intent of the question.\n\n"
+        "2. accuracy (1 to 5) — Factual, Numeric & Engineering Precision:\n"
+        "   - 5: 100% factually sound; all numbers, ranges, units, equations, and technical rules match Ground Truth with zero hallucinations.\n"
+        "   - 4: Technically accurate concept and rules with only negligible rounding or wording differences.\n"
+        "   - 3: Core idea is mostly right, but has a noticeable numeric/unit slip, missing condition, or minor inaccuracy.\n"
+        "   - 2: Major technical misconception, wrong threshold/formula, or mixes truth with fabricated claims.\n"
+        "   - 1: Factually wrong or confidently hallucinates invented values, standards, or procedures.\n\n"
+        "3. overall (1 to 10) — Holistic Answer Quality (Combining Meaning, Accuracy & Conciseness):\n"
+        "   - 9-10: Semantically equivalent to Ground Truth, factually exact, concise, zero hallucinations.\n"
+        "   - 7-8: Strong, trustworthy engineering answer with minor omissions or slight verbosity.\n"
+        "   - 5-6: Partially helpful domain answer, missing critical precision or clarity.\n"
+        "   - 3-4: Mostly inaccurate, incomplete, or heavily padded with irrelevant claims.\n"
+        "   - 1-2: Completely incorrect, off-topic, or pure hallucination.\n\n"
+        "VERDICT RULES:\n"
+        "- winner: Pick 'fine_tuned' or 'base' based on higher meaning fidelity, accuracy, and fewer hallucinations ('tie' only if essentially equal).\n"
+        "- reason: Write 1 concise, concrete sentence explaining specifically what meaning/facts matched or what error/hallucination occurred.\n\n"
         'Return ONLY valid JSON: {"base": {"relevance": 1-5, "accuracy": 1-5, "overall": 1-10}, '
         '"fine_tuned": {"relevance": 1-5, "accuracy": 1-5, "overall": 1-10}, '
-        '"winner": "base|fine_tuned|tie", "reason": "<one concise sentence>"}\n\n'
+        '"winner": "base|fine_tuned|tie", "reason": "<one specific sentence>"}\n\n'
         f"QUESTION:\n{question}\n\nGROUND TRUTH:\n{ref_text}\n\n"
         f"BASE RESPONSE:\n{base_pred or '(not evaluated)'}\n\nFINE-TUNED RESPONSE:\n{ft_pred or '(not evaluated)'}"
     )

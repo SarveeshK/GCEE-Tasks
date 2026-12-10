@@ -5,29 +5,29 @@
   ],
   "summary": {
     "base": {
-      "relevance": 1.76,
-      "accuracy": 1.36,
-      "completeness": 1.33,
-      "overall": 2.08
+      "relevance": 1.77,
+      "accuracy": 1.28,
+      "completeness": 1.32,
+      "overall": 1.98
     },
     "fine_tuned": {
-      "relevance": 3.73,
-      "accuracy": 3.42,
-      "completeness": 3.36,
-      "overall": 6.27
+      "relevance": 3.48,
+      "accuracy": 3.32,
+      "completeness": 3.11,
+      "overall": 6.02
     },
     "delta": {
-      "relevance": 1.97,
-      "accuracy": 2.06,
-      "completeness": 2.03,
-      "overall": 4.19
+      "relevance": 1.71,
+      "accuracy": 2.04,
+      "completeness": 1.79,
+      "overall": 4.04
     },
     "win_counts": {
-      "fine_tuned": 73,
-      "base": 16,
-      "tie": 11
+      "fine_tuned": 75,
+      "base": 11,
+      "tie": 14
     },
-    "fine_tuned_win_rate_pct": 73.0,
+    "fine_tuned_win_rate_pct": 75.0,
     "lexical": {
       "base": {
         "bleu": 0.0106,
@@ -63,7 +63,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact correct values found in the ground truth, whereas Response A hallucinates completely incorrect units and ranges."
+      "reason": "Response B provides the exact correct values (0.02 to 18 m3/hour and 1 to 630 ft3/hour) matching the Ground Truth. Response A hallucinates completely incorrect units (microliters) and ranges, and incorrectly defines the instrument's function."
     },
     {
       "id": 2,
@@ -72,10 +72,10 @@
       "base_answer": "The high-volume sampler is designed to **correct for ambient gas concentrations** in its leak rate calculation by incorporating **ambient gas concentration (AGC)** into the sampling process. Here's how it works:\n\n### 1. **Ambient Gas Concentration (AGC) Correction**:\n   - The high-volume sampler measures **total ambient gas** (e.g., methane, CO₂, H₂S, etc.) in the environment.\n   - It uses a **standard reference gas** (e.g., helium, nitrogen, or air) to **correct** the measured gas concentration for ambient conditions.\n   - This ensures that the sampler's output reflects the **true ambient gas concentration**, rather than being influenced by the **sample chamber's gas composition**.\n\n### 2. **Measurement Units**:\n   - The ambient gas concentration is measured in **parts per million (ppm)** or **mole fraction**.\n   - The sample chamber is calibrated to **match the ambient gas composition**, allowing for accurate AGC correction.\n\n### 3. **Regulatory Distinction**:\n   - The high-volume sampler is designed to **meet the requirements of the CCAC OGMP Technical Guidance Documents**, ensuring compliance with **air quality standards** and **leak rate calculations**",
       "fine_tuned_answer": "It corrects for ambient gas concentrations in the measured gas stream.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 2.0,
@@ -84,7 +84,7 @@
         "overall": 3.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is a vague but semantically neutral statement that aligns with the general concept of correcting for background gas, whereas Response B hallucinates specific technical mechanisms (using helium/nitrogen reference gases, specific regulatory compliance) that are not present in the ground truth and are likely factually incorrect for this specific context."
+      "reason": "Response A is a weak but factually neutral statement that the sampler corrects for ambient gas, whereas Response B hallucinates specific technical mechanisms (using helium/nitrogen reference gases, ppm units, CCAC compliance) that are not present in the Ground Truth and are likely incorrect for this specific context. The Ground Truth focuses on the accuracy specification (±10%) and the condition of calibration, which neither response captures, but A is less misleading than B's fabricated details."
     },
     {
       "id": 3,
@@ -93,19 +93,19 @@
       "base_answer": "The high-volume sampler is powered by a **12V lithium-ion battery**, and its **approximate runtime** is **2–4 hours**, depending on usage intensity. This battery is designed to support continuous sampling operations in environments with high methane emissions.",
       "fine_tuned_answer": "The device uses an intrinsically safe NiMH rechargeable battery pack, which can run for approximately 30 hours.",
       "base_scores": {
-        "relevance": 5.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 2.0,
-        "overall": 3.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
-        "accuracy": 3.0,
-        "completeness": 5.0,
-        "overall": 7.0
+        "accuracy": 2.0,
+        "completeness": 4.0,
+        "overall": 6.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the battery type (intrinsically safe NiMH) as specified in the ground truth, whereas Response B hallucinates a 12V lithium-ion battery. Although Response A provides an incorrect runtime (30 hours vs 4.5 hours), it is significantly more accurate than Response B, which fails on both the battery type and the runtime range."
+      "reason": "Response A correctly identifies the battery type (intrinsically safe NiMH) but hallucinates the runtime (30 hours vs 4.5 hours). Response B hallucinates the battery type (Lithium-ion vs NiMH) and provides an incorrect runtime range, making it significantly less accurate."
     },
     {
       "id": 4,
@@ -114,19 +114,19 @@
       "base_answer": "The thermal anemometer is positioned within the **high-volume sampler system** at the **bottom of the sampling chamber**, typically **up to 25 cm from the top** of the chamber. It is connected to the **flowmeter** and measures **air velocity** in the gas flow. \n\n**Key variables and measurements:**\n- **Thermal anemometer:** Measures air velocity (m/s).\n- **Flowmeter:** Measures gas flow rate (m³/s or m³/min).\n- **Sampling chamber height:** Typically around **1.5–2.5 m**.\n- **Position:** 25–30 cm from the top.\n\n**Regulatory distinctions:**\n- The thermal anemometer must comply with **ISO 10017** for air velocity measurement.\n- The flowmeter must adhere to **ISO 8000** for gas flow rate measurement.\n\nThis setup ensures accurate measurement of gas flow while maintaining the integrity of the sampling chamber.",
       "fine_tuned_answer": "It is inserted in the vent pipe connected to the sampling pipe.",
       "base_scores": {
-        "relevance": 2.0,
+        "relevance": 1.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 2.0
+        "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 4.0,
-        "accuracy": 3.0,
-        "completeness": 3.0,
-        "overall": 6.0
+        "relevance": 2.0,
+        "accuracy": 2.0,
+        "completeness": 2.0,
+        "overall": 3.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies that the anemometer is inserted into the sampling line/pipe, which is semantically close to the ground truth's 'main sample line'. Response B hallucinates specific dimensions (chamber height, distance from top) and regulatory standards (ISO 10017, ISO 8000) that are not present in the ground truth and are likely incorrect for this specific context."
+      "reason": "Response A is weak but closer to the truth by suggesting insertion into a pipe, whereas Response B hallucinates specific dimensions (1.5-2.5m chamber), incorrect positioning (bottom vs main line), and non-existent regulatory standards (ISO 10017/8000) for this context."
     },
     {
       "id": 5,
@@ -147,7 +147,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact reported accuracy (±10 percent) matching the ground truth, whereas Response A provides a vague range (±5–10%) and unnecessary generalizations that do not strictly match the specific reported value."
+      "reason": "Response B provides the exact reported accuracy (±10 percent) matching the Ground Truth, whereas Response A hallucinates a range (±5–10%) and adds irrelevant regulatory details not present in the reference."
     },
     {
       "id": 6,
@@ -156,19 +156,19 @@
       "base_answer": "The thermal anemometer monitors the **temperature gradient** of the sampled mixture. This gradient is used to determine the **mixture composition** and its **thermal properties**, such as heat capacity, specific heat, and thermal conductivity.",
       "fine_tuned_answer": "The flow rate of the sampled mixture.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
-        "accuracy": 5.0,
+        "relevance": 4.0,
+        "accuracy": 4.0,
         "completeness": 4.0,
-        "overall": 9.0
+        "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is semantically correct, identifying that the device monitors flow rate (consistent with the ground Truth's 'mass flow rate'). Response B is factually hallucinatory, incorrectly claiming the device monitors temperature gradients to determine composition, which is not the primary function of a thermal anemometer in this context."
+      "reason": "Response A correctly identifies that the device monitors flow rate, which is the primary output of a thermal anemometer (specifically mass flow rate in this context). Response B incorrectly claims it monitors temperature gradient to determine composition, which is a hallucination and contradicts the standard function of a thermal anemometer in flow measurement."
     },
     {
       "id": 7,
@@ -189,7 +189,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact standard rule stated in the ground truth (1 cfm per loop), whereas Response A hallucinates a complex and incorrect formula with irrelevant variables."
+      "reason": "Response B provides the exact standard sizing rule (1 cfm per loop) matching the Ground Truth, whereas Response A hallucinates a complex, non-standard formula with incorrect units and concepts."
     },
     {
       "id": 8,
@@ -199,9 +199,9 @@
       "fine_tuned_answer": "The estimated volume of instrument air usage is 67 percent of the total compressed air supply.",
       "base_scores": {
         "relevance": 2.0,
-        "accuracy": 2.0,
+        "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 3.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 2.0,
@@ -209,8 +209,8 @@
         "completeness": 1.0,
         "overall": 2.0
       },
-      "winner": "base",
-      "reason": "Both responses fail to provide the specific 83% figure required by the ground truth. However, Response B is slightly better because it correctly identifies the conceptual relationship (proportionality) and provides a logical (though generic) framework, whereas Response A provides a specific but incorrect number (67%) which is a direct factual hallucination relative to the reference."
+      "winner": "fine_tuned",
+      "reason": "Both responses are factually incorrect and fail to provide the specific 83% relationship defined in the Ground Truth. Response A is selected as the winner only because it is a concise, direct (albeit wrong) statement, whereas Response B provides a lengthy, generic, and hallucinated explanation that does not address the specific engineering rule requested."
     },
     {
       "id": 9,
@@ -231,7 +231,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is semantically identical to the ground truth, correctly stating that desiccant dryers do not consume air and thus require no adjustment. Response B is factually incorrect, hallucinating that desiccant dryers consume air and require calculation adjustments."
+      "reason": "Response A is semantically and factually identical to the Ground Truth, correctly stating that desiccant dryers do not consume air. Response B is factually incorrect, hallucinating that desiccant dryers consume air and require calculation adjustments, which contradicts standard engineering principles for this equipment type."
     },
     {
       "id": 10,
@@ -246,13 +246,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 2.0,
+        "relevance": 3.0,
         "accuracy": 2.0,
         "completeness": 2.0,
-        "overall": 3.0
+        "overall": 4.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the compressor, power source, and volume tank, which are core components of the ground truth, whereas Response B hallucinates a list of control components (valves, filters, the system itself) that are not the primary installation hardware required for the air generation system."
+      "reason": "Response A correctly identifies the compressor, power source, and volume tank, which are core components of the Ground Truth, although it misses the dehydrator and enclosure and includes a redundant/incorrect item. Response B is completely incorrect, hallucinating components like 'Instrument Air Valve' and 'Gas Pneumatic Control System' (which is the system being replaced, not a component of the new air system) and failing to mention the compressor, dryer, or tank."
     },
     {
       "id": 11,
@@ -267,13 +267,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 1.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 2.0
+        "overall": 1.0
       },
-      "winner": "base",
-      "reason": "Both responses provide incorrect numerical values compared to the ground truth (60.6 scm/hour/compressor). Response A is penalized more heavily because it uses completely incorrect units (g/m³/h) and cites a likely hallucinated source, whereas Response B at least uses the correct units (scm/hour/compressor) requested in the question, even though the magnitude is wrong."
+      "winner": "tie",
+      "reason": "Both responses provide factually incorrect values that do not match the Ground Truth of 60.6 scm/hour/compressor; Response A hallucinates a concentration-based unit (g/m³/h) and value (1.25), while Response B hallucinates a much higher flow rate (11,167)."
     },
     {
       "id": 12,
@@ -294,7 +294,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact standard conditions specified in the ground truth (20°C and 101.325 kPa), whereas Response A incorrectly states the temperature as 15°C and the pressure as 101.3 kPa."
+      "reason": "Response B provides the exact standard conditions (20°C and 101.325 kPa) matching the Ground Truth, whereas Response A hallucinates incorrect values (15°C and 101.3 kPa) and adds irrelevant filler."
     },
     {
       "id": 13,
@@ -309,13 +309,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
-        "accuracy": 2.0,
-        "completeness": 5.0,
-        "overall": 4.0
+        "relevance": 2.0,
+        "accuracy": 1.0,
+        "completeness": 1.0,
+        "overall": 2.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A provides a completely hallucinated value (1.537) with nonsensical unit conversions and incorrect definitions. Response B provides a value (2.0) that is close to the ground truth (2,140) but is off by a factor of 1000 (likely confusing scf/h with Mscf/h or similar), whereas Response A is factually wrong by orders of magnitude and conceptually incoherent."
+      "reason": "Both responses are factually incorrect as the ground truth is 2,140 scf/hour/compressor. Response A is a severe hallucination, providing a nonsensical value (1.537) with incorrect units and fabricated conversion factors. Response B provides a value (2.0) that is also incorrect but is at least in the correct units and format, making it slightly less nonsensical than A."
     },
     {
       "id": 14,
@@ -336,7 +336,7 @@
         "overall": 2.0
       },
       "winner": "base",
-      "reason": "Both responses provide incorrect pressure ranges compared to the ground truth (50-250 psig). Response B is slightly better because it correctly identifies the upper limit (250 psi) and maintains a more professional structure, whereas Response A provides a completely disjointed and lower range (40-100 psig) that misses the target entirely."
+      "reason": "Both responses fail to provide the correct pressure range of 50 to 250 psig. Response A provides a completely incorrect range (40-100 psig) and omits the upper limit entirely. Response B provides a range (150-250 psi) that captures the correct upper limit (250) but incorrectly raises the lower limit to 150, making it partially accurate compared to A's total miss."
     },
     {
       "id": 15,
@@ -357,7 +357,7 @@
         "overall": 6.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the need for onsite equipment like a fuel gas system to receive the gas, aligning with the ground truth, whereas Response A hallucinates requirements about reservoir oil/gas quantities and cites irrelevant regulatory documents."
+      "reason": "Response A is completely off-topic, hallucinating reservoir quantity requirements and citing a non-existent regulatory body (CCAC OGMP), whereas Response B correctly identifies the need for a fuel gas system, which is the core operational requirement in the Ground Truth, despite adding some irrelevant details about VRUs and compressed air."
     },
     {
       "id": 16,
@@ -366,19 +366,19 @@
       "base_answer": "The default methane emission factor for an unmitigated centrifugal compressor with wet seals operating at **standard cubic meters per minute (m³/min)** is **0.00000173 kg/m³/min**.\n\nThis value is derived from the **CCAC and OGMP Technical Guidance Documents**, and it represents the baseline emission rate for such systems under standard operating conditions without any mitigation measures.\n\n**Key definitions:**\n\n- **Methane emission factor**: the amount of methane emitted per unit of gas flow (e.g., m³/min).\n- **Unit**: kg/m³/min.\n- **Regulatory distinction**: This is the **default emission factor** for unmitigated systems, whereas mitigation factors (e.g., using scrubbers, catalysts, or other technologies) would adjust this value based on the efficiency and design of the system.",
       "fine_tuned_answer": "1.0 scm/minute/compressor",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
         "overall": 1.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
-        "accuracy": 5.0,
+        "accuracy": 4.0,
         "completeness": 5.0,
-        "overall": 10.0
+        "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A provides the correct numerical value and units matching the ground truth, whereas Response B provides a completely incorrect value, wrong units (mass flow rate instead of volumetric flow rate), and hallucinated regulatory sources."
+      "reason": "Response A provides the correct numerical value (1.0 vs 1.01) and the correct units (scm/min/compressor) as specified in the Ground Truth. Response B hallucinates a completely different unit (kg/m³/min), an incorrect value, and cites irrelevant standards, failing to answer the specific question about the emission factor in standard cubic meters per minute."
     },
     {
       "id": 17,
@@ -393,13 +393,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 1.0,
         "accuracy": 1.0,
-        "completeness": 5.0,
-        "overall": 2.0
+        "completeness": 1.0,
+        "overall": 1.0
       },
-      "winner": "fine_tuned",
-      "reason": "Both responses provide incorrect numerical values compared to the ground truth (35.7 scf/min). However, Response B is a direct, concise answer that matches the requested format, whereas Response A provides a hallucinated number with significant decimal precision and includes factually incorrect definitions (claiming wet seals prevent methane escape)."
+      "winner": "tie",
+      "reason": "Both responses provide incorrect numerical values that do not match the Ground Truth of 35.7 scf/minute/compressor; Response A hallucinates a specific value and cites incorrect sources, while Response B provides a different incorrect value, making both factually false."
     },
     {
       "id": 18,
@@ -410,7 +410,7 @@
       "base_scores": {
         "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 1.0,
+        "completeness": 2.0,
         "overall": 2.0
       },
       "fine_tuned_scores": {
@@ -420,7 +420,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the classification as 'Unmitigated' in accordance with the ground truth. Response B fails to provide the correct classification label, instead offering a generic definition of a reciprocating compressor and containing significant technical hallucinations (e.g., defining 'rings' as a type of piston)."
+      "reason": "Response A correctly identifies the classification as 'Unmitigated' based on the specific criteria provided in the Ground Truth. Response B hallucinates a non-existent classification label ('Reciprocating Compressor (RCP)') and provides factually incorrect definitions for components like 'rings' (defining them as a type of piston rather than sealing rings)."
     },
     {
       "id": 19,
@@ -435,13 +435,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 1.0,
         "accuracy": 1.0,
-        "completeness": 5.0,
-        "overall": 2.0
+        "completeness": 1.0,
+        "overall": 1.0
       },
-      "winner": "fine_tuned",
-      "reason": "Both responses are factually incorrect according to the Ground Truth (which states 'Mitigated'), but Response A is semantically closer as it attempts to provide a specific mitigation status classification, whereas Response B invents a non-existent category and provides irrelevant definitions."
+      "winner": "tie",
+      "reason": "Both responses are factually incorrect; the Ground Truth classification is 'Mitigated', whereas Response A claims 'Unmitigated' and Response B hallucinates a non-existent 'Standard Reciprocating Compressor' classification."
     },
     {
       "id": 20,
@@ -462,7 +462,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the classification as 'Mitigated' in accordance with the ground truth, whereas Response B incorrectly labels it as 'Excessive Methane Leakage' and includes hallucinated technical details."
+      "reason": "Response A correctly identifies the classification as 'Mitigated' per the Ground Truth, while Response B incorrectly labels it as 'Excessive Methane Leakage' and hallucinates irrelevant regulatory details and units."
     },
     {
       "id": 21,
@@ -471,10 +471,10 @@
       "base_answer": "**Option A: Mitigated Reciprocating Compressor Configurations**\n\n### **Specific Periodic Measurement Practice Around Each Rod Seal:**\n\n1. **Measurement Frequency:**  \n   - Measure the **leakage of the rod seal** (typically in the range of **0.001 to 0.005 mm³/s**) every **12–24 hours** during normal operation.\n\n2. **Measurement Method:**  \n   - Use **pressure differential measurement** (e.g., differential pressure sensors) to quantify the leakage rate.  \n   - Alternatively, **flow rate measurement** (e.g., flow sensors) can be employed for precise quantification.\n\n### **Action Taken if Excessive Leakage is Found:**\n\n- **Leakage exceeding 0.005 mm³/s** is classified as **excessive** and may trigger **replacement or maintenance** of the rod seal.  \n- In some cases, **reinforced rod seals** or **new rod seals** may be installed to mitigate the issue.  \n- **Regulatory compliance** mandates that **excessive rod seal leakage must be addressed to ensure operational safety and emissions compliance**.\n\nThis configuration adheres to **CCAC and OGMP Technical Guidance Documents**,",
       "fine_tuned_answer": "Periodic (annual) leak surveys are required around each rod seal. If leak surveys find excessive leakage from a seal, the seal is replaced.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 1.0,
-        "overall": 1.0
+        "completeness": 2.0,
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -483,7 +483,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the annual frequency and the replacement action as specified in the ground truth, whereas Response A hallucinates specific numerical thresholds and an incorrect measurement frequency (12-24 hours)."
+      "reason": "Response B accurately reflects the Ground Truth by specifying annual periodic measurements and the replacement of seals upon finding excessive leakage. Response A hallucinates specific numerical thresholds (0.001-0.005 mm³/s), incorrect frequencies (12-24 hours), and measurement methods not present in the reference."
     },
     {
       "id": 22,
@@ -499,12 +499,12 @@
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
-        "accuracy": 5.0,
-        "completeness": 5.0,
-        "overall": 9.0
+        "accuracy": 4.0,
+        "completeness": 4.0,
+        "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the required equipment as a leak detection device (semantically equivalent to 'leak indicating device'), whereas Response B hallucinates incorrect equipment (closed loop, discharge valve) and provides irrelevant definitions."
+      "reason": "Response A correctly identifies the requirement for leak detection (semantically equivalent to 'leak indicating device'), whereas Response B hallucinates non-existent equipment (closed loop, discharge valve) and provides irrelevant definitions."
     },
     {
       "id": 23,
@@ -525,7 +525,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies that the vents are routed to recovery or flare, matching the ground truth. Response B incorrectly claims the vents are not mitigated and are for normal operational purposes, which contradicts the definition of a mitigated status in Option B."
+      "reason": "Response A correctly states that the vents are routed to recovery or flare, matching the Ground Truth exactly. Response B is factually incorrect, claiming the vents are not mitigated and are for normal operational venting, which contradicts the requirement to route them to recovery/flare to achieve mitigated status."
     },
     {
       "id": 24,
@@ -541,12 +541,12 @@
       },
       "fine_tuned_scores": {
         "relevance": 2.0,
-        "accuracy": 2.0,
+        "accuracy": 1.0,
         "completeness": 2.0,
-        "overall": 3.0
+        "overall": 2.0
       },
       "winner": "base",
-      "reason": "Response B correctly identifies that the definition is influenced by design and operating conditions, aligning with the ground truth's emphasis on variability based on compressor type and operation. Response A hallucinates a specific regulatory threshold (2.0 scfm) and misattributes the definition to a specific O&M rule guideline rather than the general engineering concept of deviation from typical design/operation."
+      "reason": "Response A hallucinates a specific, incorrect regulatory threshold (2.0 scfm) and misattributes the definition to a specific O&M rule rather than the general engineering concept of deviation from typical design/operation. Response B, while citing specific regulatory frameworks (OGMP) not explicitly in the ground truth, correctly identifies that the definition is influenced by design and operating conditions, aligning better with the core semantic meaning of the ground truth than A's fabricated numeric limit."
     },
     {
       "id": 25,
@@ -567,7 +567,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A accurately lists the specific malfunctions identified in the ground truth (rod packing, rod/ring wear, flare extinguishment), whereas Response B hallucinates unrelated generic compressor issues and fails to mention the critical flare malfunction."
+      "reason": "Response A accurately lists the specific malfunctions (rod packing, rod/ring wear, extinguished flare) found in the Ground Truth. Response B hallucinates generic compressor issues (pressure imbalance, valve timing) that are not part of the specific mitigated configuration checks required by the reference."
     },
     {
       "id": 26,
@@ -576,10 +576,10 @@
       "base_answer": "The specific maintenance frequencies cited in the **CCAC Oil & Gas Methane Partnership (OGMP) Technical Guidance Documents** for reciprocating compressors vary depending on geographic location, type of maintenance, and operational conditions. Here are the key examples:\n\n### 1. **Frequency of Inspection and Testing**\n- **General Recommendation**: Inspections and testing should be conducted **every 1,000–5,000 hours** of operation, depending on the type of compressor.\n- **Reciprocating Compressors**:\n  - **Every 1,000 hours**: Routine inspection and check for wear, leaks, or imbalance.\n  - **Every 5,000 hours**: More frequent inspections, especially in high-load or high-temperature environments.\n\n### 2. **Frequency of Lubrication**\n- **Every 1,000–5,000 hours** of operation, depending on the type of lubricant used and the compressor's design.\n- **Reciprocating Compressors**:\n  - **Every 1,000 hours**: Regular lubrication with appropriate oil to prevent wear and maintain efficiency.\n\n### 3. **Frequency of Cleaning and Replacement**\n- **Every",
       "fine_tuned_answer": "Maintenance frequencies may differ, for example, at 4,000, 8,000, and 16,000 hours.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -588,7 +588,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the specific maintenance frequencies (4,000, 8,000, and 16,000 hours) cited in the ground truth, whereas Response B hallucinates different intervals (1,000 and 5,000 hours) and fails to provide the correct answer."
+      "reason": "Response A correctly identifies the specific maintenance frequencies (4,000, 8,000, and 16,000 hours) cited in the Ground Truth. Response B hallucinates entirely different values (1,000 and 5,000 hours) and fabricates a specific document source, failing to answer the question accurately."
     },
     {
       "id": 27,
@@ -606,10 +606,10 @@
         "relevance": 5.0,
         "accuracy": 5.0,
         "completeness": 5.0,
-        "overall": 10.0
+        "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies a flare as a vertical combustion device using an open flame, aligning with the ground truth. Response A provides a completely hallucinated and technically incorrect definition, confusing the term with a low-pressure region inside a compressor."
+      "reason": "Response B correctly identifies a flare as a vertical combustion device using an open flame, matching the ground truth. Response A is a complete hallucination, incorrectly defining a flare as a low-pressure region within a compressor cylinder."
     },
     {
       "id": 28,
@@ -630,7 +630,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact correct answer matching the ground truth. Response A contains significant technical hallucinations, incorrectly stating that the flash tank is used to cool the gas (it is used to separate liquid from gas) and inventing regulatory details not present in the prompt or truth."
+      "reason": "Response B is semantically identical to the Ground Truth and factually correct. Response A contains severe hallucinations, incorrectly stating that the flash tank is used to 'rapidly cool' the gas (it separates liquid) and that the vented gas is 'dry gas' (it is typically wet gas or vapor), while also adding irrelevant filler."
     },
     {
       "id": 29,
@@ -639,10 +639,10 @@
       "base_answer": "The primary components of a glycol dehydrator system that includes a flash tank are:\n\n1. **Glycol Feed Tank**: Contains the raw glycol solution to be dehydrated.\n\n2. **Flash Tank**: Used to remove the water content from the glycol solution, typically at high temperature.\n\n3. **Dehydrator**: The main component that removes water from the glycol solution, often using a heat source (e.g., steam, heat exchangers, or a heat source like a boiler).\n\n4. **Water Separator**: Removes excess water from the dehydrated glycol solution, if needed.\n\n5. **Condenser**: Removes moisture from the dehydrated glycol solution to produce dry glycol.\n\n6. **Storage Tank**: Stores the dehydrated glycol solution until it is used in the system.\n\n### Variables and Units:\n- **Glycol Feed**: In kg/m³ (or kg/m³)  \n- **Water Content**: In kg/m³  \n- **Dehydrated Glycol**: In kg/m³  \n- **Temperature**: In °C or °F  \n- **Pressure**: In bar or psi  \n\n### Regulatory Distinctions:\n- **CCAC Standards**: Emphasize the removal of water from gly",
       "fine_tuned_answer": "The primary components are the glycol degassing system, flash tank, regenerator, pressure and level controls, and the associated piping, valves, and instruments.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 4.0,
@@ -651,7 +651,7 @@
         "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the Flash Tank and Regenerator (semantically equivalent to Water Vapor Regenerator) and includes the degassing system (related to the Contactor/Flash Tank function), whereas Response A hallucinates a completely different process flow (treating glycol as the fluid to be dehydrated rather than the desiccant) and misses the key components."
+      "reason": "Response B correctly identifies the Flash Tank and Regenerator (matching Ground Truth's Water Vapor Regenerator) and includes the Contactor equivalent (degassing system), whereas Response A hallucinates a completely incorrect process flow (treating it as a glycol purification plant rather than a gas dehydration unit) and misses the key Contactor and Regenerator components."
     },
     {
       "id": 30,
@@ -666,13 +666,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
-      "winner": "tie",
-      "reason": "Both responses are technically incorrect and fail to capture the ground truth; Response A invents false venting rules, while Response B hallucinates that the energy exchange pump configuration includes a flash tank and misdefines the pump's function."
+      "winner": "fine_tuned",
+      "reason": "Both responses are factually incorrect and fail to state the ground truth that the energy exchange pump configuration does not include a flash tank. Response A is slightly better only because it is concise, whereas Response B is verbose, hallucinates irrelevant regulatory guidelines (CCAC), and incorrectly describes the energy exchange pump as a heat transfer device to the environment rather than a pressure/energy recovery device."
     },
     {
       "id": 31,
@@ -693,7 +693,7 @@
         "overall": 1.0
       },
       "winner": "base",
-      "reason": "Both responses are technically incorrect and hallucinate the function of the component (which is actually a reboiler/regenerator for the glycol solvent, not a device that filters methane or reuses vapor to reduce moisture). Response B is marginally better only because it correctly identifies the context of moisture removal, whereas Response A invents a function related to methane collection which is physically nonsensical for this component."
+      "reason": "Both responses are factually incorrect and hallucinate the function of the 'Water Vapor Regenerator' (which is not a standard component in glycol dehydration; the standard component is the Regenerator/Reboiler used to strip water from glycol). Response A incorrectly claims it filters methane, while Response B incorrectly claims it reduces moisture in feed gas and reuses vapor. Response B is marginally better only because it at least attempts to link the component to the dehydration process context, whereas A describes a gas filtration function unrelated to glycol regeneration."
     },
     {
       "id": 32,
@@ -714,7 +714,7 @@
         "overall": 2.0
       },
       "winner": "tie",
-      "reason": "Both responses fail to identify the correct source (Natural Gas STAR Workshop/EPA) and instead hallucinate incorrect sources (UNEP and CCAC/OGMP respectively), resulting in equally poor accuracy and completeness."
+      "reason": "Both responses hallucinate the source of the information; neither identifies the correct source (Natural Gas STAR Producers Technology Transfer Workshop, EPA, 2010). Response A cites a non-existent UNEP 2012 document, while Response B cites CCAC/OGMP guidance and adds irrelevant, technically incorrect definitions (e.g., defining glycol dehydrators in the context of gasification with kg/mol units). Both are factually false regarding the specific provenance requested."
     },
     {
       "id": 33,
@@ -723,10 +723,10 @@
       "base_answer": "In a glycol dehydrator system, the **Contactor** plays a critical role in controlling the flow of glycol and ensuring proper mixing and reaction conditions. It typically:\n\n- **Controls the flow rate** of glycol, allowing precise adjustment of the reaction time and temperature.\n- **Maintains the glycol concentration** and prevents uncontrolled mixing or over- or under-temperature reactions.\n- **Ensures uniform mixing** of glycol with the gas stream, which is essential for effective dehydration.\n\n### Variable Definitions:\n- **Contactor Flow Rate**: The volume of glycol being processed.\n- **Glycol Concentration**: The ratio of glycol to water in the feedstock.\n- **Reaction Time**: The duration of glycol contact with the gas stream.\n\n### Measurement Units:\n- **Flow Rate**: In liters per minute (L/min).\n- **Concentration**: In grams per liter (g/L).\n- **Reaction Time**: In minutes.\n\n### Regulatory Distinctions:\n- The **Contactor** is regulated to ensure safe and efficient operation under environmental and safety standards. Its operation must comply with guidelines from organizations like the **CCAC** and **OGMP**.",
       "fine_tuned_answer": "The Contactor is a vertical, linear, down‑cavity, or trough‑vane compressor that discharges gas from the glycol at the bottom of the reactor vessel.",
       "base_scores": {
-        "relevance": 4.0,
-        "accuracy": 3.0,
-        "completeness": 4.0,
-        "overall": 6.0
+        "relevance": 2.0,
+        "accuracy": 2.0,
+        "completeness": 2.0,
+        "overall": 3.0
       },
       "fine_tuned_scores": {
         "relevance": 1.0,
@@ -735,7 +735,7 @@
         "overall": 1.0
       },
       "winner": "base",
-      "reason": "Response A correctly identifies the Contactor as the location where gas and glycol interact for dehydration, aligning with the ground truth, whereas Response B hallucinates that the Contactor is a compressor, which is factually incorrect."
+      "reason": "Response A correctly identifies the Contactor as the location where gas and glycol interact/mix for dehydration, aligning with the ground truth, whereas Response B hallucinates that the Contactor is a compressor, which is factually incorrect and off-topic."
     },
     {
       "id": 34,
@@ -744,19 +744,19 @@
       "base_answer": "A **glycol dehydrator** that has a **flash tank vented to atmosphere** is associated with an **emission pathway** that involves **gas-to-glycol dehydration**. This pathway typically includes:\n\n- **Gas** entering the dehydrator and **dehydrying** it into **glycol**.\n- **Flash tank venting** to atmosphere ensures that **gas is released** safely.\n\n### Key Variables:\n- **Gas flow rate (m³/h)**: Measured in cubic meters per hour.\n- **Flash tank vent pressure (psi)**: Measured in pounds per square inch.\n- **Glycol dehydration efficiency**: Typically around **80–95%** (measured as a percentage).\n- **Emissions**: May include **carbon monoxide (CO)**, **hydrogen (H₂)**, and **methane (CH₄)**, depending on the process.\n\n### Regulatory Distinctions:\n- **Regulatory emissions** may require compliance with **National Emission Standards for New Car and Light Trucks (NESN)** or **State Air Quality Standards**.\n- **Flash venting** is a **safe and compliant** method to reduce emissions.\n\nThis pathway aligns with **CCAC and OGMP",
       "fine_tuned_answer": "The dehydrator operates with the flash tank vented to atmosphere.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 1.0,
-        "overall": 1.0
+        "completeness": 2.0,
+        "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 4.0,
         "accuracy": 5.0,
-        "completeness": 5.0,
-        "overall": 9.0
+        "completeness": 3.0,
+        "overall": 7.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the emission pathway as a vent to the atmosphere, aligning with the ground truth. Response B is factually incorrect, hallucinating that the pathway is 'gas-to-glycol dehydration' (a process, not an emission pathway) and citing irrelevant regulations (car standards) and incorrect emission components."
+      "reason": "Response A correctly identifies the venting to atmosphere, aligning with the ground truth, whereas Response B hallucinates a non-existent 'gas-to-glycol dehydration' pathway, invents incorrect regulatory standards (NESN), and confuses the process mechanism."
     },
     {
       "id": 35,
@@ -777,7 +777,7 @@
         "overall": 1.0
       },
       "winner": "base",
-      "reason": "Both responses are technically incorrect and fail to identify the specific equipment difference (presence vs. absence of the flash tank) as defined in the ground truth. Response A is incoherent and grammatically broken, while Response B provides a structured but factually wrong explanation that misinterprets the question as comparing two separate systems rather than two configurations of the same system."
+      "reason": "Both responses are factually incorrect and fail to answer the question. Response A is a nonsensical fragment that misidentifies the equipment. Response B is a hallucinated, verbose explanation that misinterprets the question as comparing a dehydrator to a flash tank, rather than two configurations of a dehydrator, and contains significant technical errors (e.g., defining a flash tank as a heat exchanger)."
     },
     {
       "id": 36,
@@ -792,13 +792,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 5.0,
-        "overall": 4.0
+        "completeness": 1.0,
+        "overall": 2.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides a date (September 2017) that is temporally close to the ground truth (April 2017), whereas Response A hallucinates a completely different year (2023) and includes irrelevant technical definitions."
+      "reason": "Both responses provide incorrect dates compared to the Ground Truth (April 2017). Response A is significantly worse because it hallucinates a specific recent date (October 2023) and adds irrelevant, fabricated technical details. Response B provides a date (September 2017) that is at least in the correct year, making it semantically closer to the truth than Response A's multi-year error and filler."
     },
     {
       "id": 37,
@@ -819,7 +819,7 @@
         "overall": 3.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is completely hallucinated, describing the Flash Tank as a heater for glycol and the Gas to Atmosphere pathway as a converter to dry gas, which is technically incorrect. Response B is also factually incorrect regarding the destination of the gas (claiming it goes to a flare instead of the atmosphere), but it at least correctly identifies the Flash Tank's function as venting, making it semantically closer to the ground truth than the nonsensical Response A."
+      "reason": "Response A is completely hallucinated, describing the Flash Tank as a heater for glycol and the Gas to Atmosphere pathway as a converter to dry gas, which contradicts standard glycol dehydration engineering where the flash tank separates dissolved gas and the vent goes to atmosphere. Response B is also factually incorrect regarding the 'Gas to Atmosphere' pathway (which implies direct venting, not flaring), but it at least correctly identifies the Flash Tank's venting function, making it slightly less nonsensical than A."
     },
     {
       "id": 38,
@@ -840,7 +840,7 @@
         "overall": 1.0
       },
       "winner": "tie",
-      "reason": "Both responses are factually incorrect and fail to identify the tank as 'Vented to the Atmosphere'; Response A invents specific equipment, while Response B hallucinates specific dimensions and a physically impossible design pressure for an unstabilized tank."
+      "reason": "Both responses are completely incorrect and hallucinate specific technical details (valves, dimensions, pressures) that contradict the Ground Truth, which simply states the tank is 'Vented to the Atmosphere'."
     },
     {
       "id": 39,
@@ -849,9 +849,9 @@
       "base_answer": "The exhibit utilizes **Infrared Imaging (Infrared Imaging)** to visualize the **unstabilized hydrocarbon liquid storage tank**. \n\n- **Infrared Imaging**: This technology uses light from a source (such as a thermal emitter) to create images of objects by measuring the heat emitted by them. It is commonly used for non-invasive inspection of materials, including storage tanks, due to its ability to highlight surface features and detect temperature anomalies.\n\n- **Measurement Units**: The imaging technology measures heat emissions and provides visual representations of the tank's internal and external conditions.\n\n- **Regulatory Distinction**: Infrared imaging is generally considered safe and is used in regulatory contexts for inspecting storage tanks without exposing personnel to radiation. It is distinct from other imaging technologies like X-rays or CT scans.",
       "fine_tuned_answer": "Infrared (IR) camera imaging.",
       "base_scores": {
-        "relevance": 4.0,
+        "relevance": 5.0,
         "accuracy": 3.0,
-        "completeness": 4.0,
+        "completeness": 3.0,
         "overall": 6.0
       },
       "fine_tuned_scores": {
@@ -861,7 +861,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is concise and directly matches the ground truth. Response B contains technical inaccuracies, specifically claiming infrared imaging visualizes 'internal' conditions of a tank, which is physically incorrect as IR only detects surface thermal emissions."
+      "reason": "Response A provides the exact correct answer (IR Camera) concisely and accurately. Response B, while identifying the correct technology, includes significant technical hallucinations and inaccuracies, such as claiming IR imaging visualizes 'internal' conditions (it is surface-only) and describing the mechanism as using 'light from a source' rather than detecting emitted thermal radiation."
     },
     {
       "id": 40,
@@ -882,7 +882,7 @@
         "overall": 1.0
       },
       "winner": "tie",
-      "reason": "Both responses are factually incorrect as they identify the wrong organizations (CCAC and World Bank) instead of the US EPA cited in the ground truth."
+      "reason": "Both responses are factually incorrect; the Ground Truth identifies the US EPA, whereas Response A hallucinates the Climate & Clean Air Coalition and Response B hallucinates the World Bank."
     },
     {
       "id": 41,
@@ -903,7 +903,7 @@
         "overall": 1.0
       },
       "winner": "tie",
-      "reason": "Both responses are factually incorrect as they do not identify the EPA as the presenter; Response A names BP, while Response B hallucinates a specific individual and organization, making both equally invalid."
+      "reason": "Both responses are factually incorrect as the Ground Truth identifies the EPA as the presenter. Response A incorrectly names BP, while Response B hallucinates a specific individual and organization (CCAC/OGMP), making both equally invalid."
     },
     {
       "id": 42,
@@ -924,7 +924,7 @@
         "overall": 1.0
       },
       "winner": "tie",
-      "reason": "Both responses provide incorrect dates that do not match the ground truth of September 23, 2011, and therefore fail to answer the question accurately."
+      "reason": "Both responses provide incorrect dates that contradict the Ground Truth (September 23, 2011), making them equally factually wrong and hallucinated."
     },
     {
       "id": 43,
@@ -933,19 +933,19 @@
       "base_answer": "### **Primary Purpose of Hydraulic Fracturing in Tight Formation Gas Wells**\n\nThe primary purpose of hydraulic fracturing (fracking) in tight formation gas wells is to **release the trapped gas** from the underground reservoir, enabling extraction of natural gas. This process is essential for increasing the availability of gas in regions with limited conventional gas reserves.\n\n---\n\n### **Material for Fracture Conductivity Maintenance**\n\nThe **main material used to maintain fracture conductivity** is typically **high-pressure cement**. This cement is applied in a perforated or perforated-embedded structure and is designed to:\n\n- **Provide a stable, sealed fracture**, preventing gas from escaping.\n- **Ensure the fracture remains conductive**, allowing gas to flow efficiently.\n- **Resist damage from pressure and temperature**, ensuring long-term performance.\n\n---\n\n### **Key Variables and Units**\n\n- **Fracture Conductivity**: Measured in **ohm-meters (Ω·m)**.\n- **Fracture Pressure**: Measured in **MPa**.\n- **Cementing Material**: Typically **high-pressure cement** (e.g., polymer-based cement).\n\n---\n\n### **Regulatory Distinctions**\n\n- **Regulatory Framework**: The **CCAC OGMP Technical Guidance Documents** outline specific standards for hydraulic",
       "fine_tuned_answer": "The primary purpose is to increase well productivity by fracturing the reservoir rock with very high pressure water. Fracture cement (usually polymer) is pumped to create several small fractures in the reservoir rock, enhancing gas flow.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 1.0,
-        "overall": 1.0
+        "completeness": 2.0,
+        "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 2.0,
+        "relevance": 4.0,
         "accuracy": 2.0,
-        "completeness": 2.0,
-        "overall": 3.0
+        "completeness": 3.0,
+        "overall": 5.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A contains severe hallucinations, incorrectly identifying cement as the proppant and using the wrong unit (ohm-meters) for fracture conductivity. Response B correctly identifies the purpose (increasing productivity) and the mechanism (high pressure water), though it incorrectly names the proppant material."
+      "reason": "Response B correctly identifies the primary purpose (increasing well productivity) and the mechanism (high-pressure water), whereas Response A hallucinates that cement is the proppant and incorrectly defines fracture conductivity units as ohm-meters (electrical resistance) instead of permeability-thickness units. While Response B incorrectly identifies the proppant as 'fracture cement' instead of sand, it is significantly more accurate and relevant than Response A's severe technical errors."
     },
     {
       "id": 44,
@@ -966,7 +966,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A accurately and concisely identifies the specific engineering reasons (high liquid flow rates and three-phase flow including sand) cited in the ground truth. Response B hallucinates irrelevant factors like regulatory standards and cost, and fails to mention the critical issue of sand/three-phase flow."
+      "reason": "Response A accurately captures the specific engineering reason (high liquid flow rates and three-phase flow including sand) stated in the Ground Truth. Response B hallucinates irrelevant reasons (regulatory, cost, static vs dynamic flow) and fails to mention the critical three-phase/sand aspect, while also being cut off."
     },
     {
       "id": 45,
@@ -983,11 +983,11 @@
       "fine_tuned_scores": {
         "relevance": 5.0,
         "accuracy": 5.0,
-        "completeness": 5.0,
-        "overall": 10.0
+        "completeness": 4.0,
+        "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B accurately describes the specific engineering practice of producing to pits/tanks and venting/flaring gas slugs, matching the ground truth. Response A provides vague, generic, and partially incorrect information (e.g., 'solid emissions' from casing/cement) that fails to capture the specific fluid handling and emission mechanisms described in the reference."
+      "reason": "Response B accurately describes the standard practice of producing to pits/tanks and venting/flaring gas, matching the Ground Truth's core mechanism and emission source. Response A is vague, contains technical inaccuracies (e.g., 'solid emissions'), and fails to specify the standard handling method (pits/tanks) or the specific emission pathway (venting/flaring)."
     },
     {
       "id": 46,
@@ -996,19 +996,19 @@
       "base_answer": "The typical duration of well completions for hydraulically fractured gas wells is generally **10 to 15 days**. This duration is based on the design of the well and the completion process, which involves a series of hydraulic fractures to create a permeable gas path. The exact duration may vary depending on the well's size, location, and completion techniques used. \n\n**Key variables and measurements:**\n- **Duration**: 10–15 days\n- **Measurement Units**: Days\n- **Regulatory Distinction**: This duration is determined by the well's design and completion practices, not directly by regulatory standards.",
       "fine_tuned_answer": "Completions typically take several hours to days depending on the size and location.",
       "base_scores": {
-        "relevance": 5.0,
+        "relevance": 3.0,
         "accuracy": 2.0,
-        "completeness": 3.0,
-        "overall": 5.0
+        "completeness": 2.0,
+        "overall": 4.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 4.0,
         "accuracy": 4.0,
-        "completeness": 4.0,
-        "overall": 8.0
+        "completeness": 3.0,
+        "overall": 7.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the broad range of durations (hours to days) which aligns with the ground truth's 'hours to weeks' (noting that 'days' is a subset of 'weeks' and the lower bound is accurate). Response B hallucinates a specific, narrow range of '10 to 15 days' which is factually incorrect for the general case and contradicts the ground truth's indication that completions can take only several hours."
+      "reason": "Response A correctly identifies the lower bound of the duration (several hours) and provides a reasonable upper bound (days) that aligns with the general range, whereas Response B hallucinates a specific, narrow range of 10-15 days which contradicts the Ground Truth's broader scope of 'several hours to several weeks'."
     },
     {
       "id": 47,
@@ -1017,10 +1017,10 @@
       "base_answer": "The OGMP recommends scheduling methane emission mitigation actions that require shut-downs of non-redundant equipment by following the following guidelines:\n\n1. **Scheduling Criteria**: \n   - Schedule the shut-down of non-redundant equipment at the earliest possible time to ensure that the equipment is not overused during the mitigation period.\n   - Schedule the shutdown to be at least 24 hours before the intended operation of the equipment.\n\n2. **Timing Considerations**:\n   - The shutdown must be scheduled to allow for adequate time for the equipment to be fully operational during the mitigation period.\n   - The shutdown should be coordinated with the operation of other equipment to avoid any interference.\n\n3. **Regulatory Compliance**:\n   - The shutdown must comply with all applicable regulatory requirements, including emissions standards and operational constraints.\n\n4. **Measurement and Verification**:\n   - The shutdown must be verified to ensure that the equipment is indeed being shut down as required and that the emissions are being effectively mitigated.\n\nThese recommendations aim to ensure that methane emission mitigation actions are both effective and compliant with regulatory standards.",
       "fine_tuned_answer": "Mitigation actions that require shut-downs of non-redundant equipment/processes would be carried out during regularly scheduled maintenance activities, unless the Partner deems the corrective action to be worthy of an early or additional shut-down.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -1029,7 +1029,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A accurately reflects the ground truth by stating that such actions should be carried out during regularly scheduled maintenance unless an early shutdown is deemed necessary. Response B hallucinates specific, incorrect guidelines (e.g., 24-hour notice, earliest possible time) that contradict the standard recommendation to align with scheduled maintenance."
+      "reason": "Response A accurately reflects the Ground Truth by stating that such actions should be carried out during regularly scheduled maintenance unless an early shut-down is deemed necessary. Response B hallucinates specific, non-existent guidelines (e.g., '24 hours before', 'earliest possible time') that contradict the standard practice of aligning with scheduled maintenance."
     },
     {
       "id": 48,
@@ -1050,7 +1050,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A accurately reflects the ground truth by identifying the operational categories (onshore, offshore, remote) as specified. Response B hallucinates specific process types (extraction, storage, etc.) that are not part of the ground truth's classification of operation types."
+      "reason": "Response A accurately reflects the Ground Truth by identifying onshore, offshore, and remote operations. Response B hallucinates specific process categories (extraction, storage, etc.) that are not present in the Ground Truth, which focuses on the location/type of operations rather than specific process stages."
     },
     {
       "id": 49,
@@ -1060,9 +1060,9 @@
       "fine_tuned_answer": "Water, hydrocarbon liquids, and sand are captured in pits or tanks.",
       "base_scores": {
         "relevance": 2.0,
-        "accuracy": 2.0,
+        "accuracy": 1.0,
         "completeness": 2.0,
-        "overall": 3.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -1071,7 +1071,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A accurately lists the specific materials (water, hydrocarbon liquids, and sand) as defined in the ground truth. Response B hallucinates that gas is captured in tanks (it is typically flared or vented) and omits hydrocarbon liquids, replacing them with vague terms like 'residual fluids'."
+      "reason": "Response A correctly identifies the specific materials (water, hydrocarbon liquids, and sand) as stated in the Ground Truth. Response B hallucinates that 'gas' is captured in pits/tanks (which is physically incorrect for pits and contradicts the GT) and omits 'hydrocarbon liquids' and 'sand' in favor of vague terms like 'residual fluids'."
     },
     {
       "id": 50,
@@ -1080,10 +1080,10 @@
       "base_answer": "The relationship between well completion and the commencement of production for natural gas wells is as follows:\n\n1. **Well Completion**: This refers to the process of installing and sealing the well to ensure it is a closed, functional well. It involves creating a casing, installing a wellhead, and sealing the wellbore with cement or a cement plug.\n\n2. **Commencement of Production**: This is the point when the well is drilled and the first gas is extracted from the reservoir. It occurs after the well is completed and the production is expected to begin.\n\n### Relationship:\n- **Well Completion** is the initial step before production begins.\n- **Production begins** once the well is completed and the gas is extracted from the reservoir.\n\n### Key Variables:\n- **Well Completion Time (WCT)**: Time from drilling to completion.\n- **Production Start Time (PST)**: Time from drilling to the first gas being produced.\n\n### Measurement Units:\n- **Well Completion Time**: Typically measured in days or hours.\n- **Production Start Time**: Similarly measured in days or hours.\n\n### Regulatory Distinction:\n- **Well Completion** is a regulatory requirement to ensure the well is properly sealed and operational.\n- **Production Start** is a regulatory indicator of when gas production can begin",
       "fine_tuned_answer": "Completions involve the use of injected gas, water, oil, and proppant used to fracture or re-fracture and prop open new fractures in existing lower permeability gas reservoirs, and they may vent a large portion of the new flow path to the atmosphere.",
       "base_scores": {
-        "relevance": 4.0,
-        "accuracy": 4.0,
-        "completeness": 4.0,
-        "overall": 8.0
+        "relevance": 3.0,
+        "accuracy": 3.0,
+        "completeness": 3.0,
+        "overall": 4.0
       },
       "fine_tuned_scores": {
         "relevance": 1.0,
@@ -1092,7 +1092,7 @@
         "overall": 1.0
       },
       "winner": "base",
-      "reason": "Response B correctly identifies the sequential relationship that completion precedes production, aligning with the ground truth. Response A is irrelevant and factually incorrect, describing hydraulic fracturing details and atmospheric venting rather than the procedural sequence."
+      "reason": "Response A is completely off-topic, describing hydraulic fracturing mechanics rather than the procedural relationship between completion and production. Response B correctly identifies that completion precedes production, aligning with the core meaning of the Ground Truth, although it adds unnecessary and slightly inaccurate technical details (e.g., defining completion primarily as casing/cementing rather than the broader process of making the well ready for production)."
     },
     {
       "id": 51,
@@ -1101,19 +1101,19 @@
       "base_answer": "To calculate the annual gas savings value for a 30-HP electric rotary compressor delivering **200 Mscf/day** of gas, with a **gas price of $3 per Mscf**, and a **95% operating factor**, follow these steps:\n\n### 1. **Calculate daily gas savings:**\n$$\n\\text{Daily gas savings} = \\text{Gas output} \\times \\text{Gas price} \\times \\text{Operating factor}\n$$\n$$\n= 200 \\, \\text{Mscf/day} \\times 3 \\, \\text{\\$/Mscf} \\times 0.95\n$$\n$$\n= 57 \\, \\text{\\$/day}\n$$\n\n### 2. **Calculate annual gas savings:**\n$$\n\\text{Annual gas savings} = \\text{Daily gas savings} \\times 365 \\, \\text{days}\n$$\n$$\n= 57 \\, \\text{\\$/day} \\times 365 \\, \\text{days}\n$$\n$$\n= 20,885 \\, \\text{\\$}\n$$\n\n### ✅ **Final Answer:",
       "fine_tuned_answer": "The calculated annual gas savings are 26,000 Mscf (708 Mscm) at $3/Mscf, totaling $79,800.",
       "base_scores": {
-        "relevance": 3.0,
-        "accuracy": 1.0,
-        "completeness": 2.0,
-        "overall": 3.0
-      },
-      "fine_tuned_scores": {
-        "relevance": 2.0,
+        "relevance": 1.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 2.0
+        "overall": 1.0
       },
-      "winner": "base",
-      "reason": "Both responses are factually incorrect compared to the ground truth ($104,800). Response B is slightly better because it provides a clear, logical calculation structure (even though the final number is wrong, likely due to a unit or interpretation error in the prompt's context), whereas Response A provides a nonsensical number with no derivation."
+      "fine_tuned_scores": {
+        "relevance": 1.0,
+        "accuracy": 1.0,
+        "completeness": 1.0,
+        "overall": 1.0
+      },
+      "winner": "tie",
+      "reason": "Both responses provide incorrect calculations that do not match the Ground Truth of $104,800; Response A hallucinates a volume of 26,000 Mscf, while Response B calculates $20,885, both failing to align with the required engineering value."
     },
     {
       "id": 52,
@@ -1124,7 +1124,7 @@
       "base_scores": {
         "relevance": 2.0,
         "accuracy": 2.0,
-        "completeness": 1.0,
+        "completeness": 2.0,
         "overall": 3.0
       },
       "fine_tuned_scores": {
@@ -1134,7 +1134,7 @@
         "overall": 1.0
       },
       "winner": "base",
-      "reason": "Response A provides a logically consistent, albeit generic, formula for calculating electricity costs (Consumption x Cost), whereas Response B presents a nonsensical equation that does not align with standard engineering practices or the ground truth."
+      "reason": "Response A provides a generic but logically consistent formula for electricity costs (Consumption x Cost), whereas Response B presents a nonsensical formula with incorrect units and logic. Neither response matches the specific Ground Truth formula involving engine horsepower and operating factor, but A is less hallucinated and structurally valid."
     },
     {
       "id": 53,
@@ -1155,7 +1155,7 @@
         "overall": 2.0
       },
       "winner": "base",
-      "reason": "Response A correctly identifies the need to manage pressure levels (pressure matching) to avoid over-pressurization, which is semantically closer to the ground truth requirement of using pressure regulators to manage the difference. Response B fails to address the pressure differential issue entirely, focusing only on the physical routing."
+      "reason": "Response A is selected as the winner by default because it at least attempts to address the pressure aspect (albeit incorrectly by suggesting pressure matching rather than regulation), whereas Response B is completely irrelevant to the specific operational condition of managing pressure differences. Both fail to identify the required pressure regulators, but A is less off-topic."
     },
     {
       "id": 54,
@@ -1170,13 +1170,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
-      "winner": "tie",
-      "reason": "Both responses are factually incorrect and fail to identify the correct configuration (wells producing through tubing with packerless completions); Response A hallucinates a non-existent 'CGG well completion' type, while Response B incorrectly identifies 'water-and-gas-combined wells'."
+      "winner": "fine_tuned",
+      "reason": "Both responses are factually incorrect and fail to identify the correct configuration (wells producing through tubing with packerless completions). Response A is worse because it hallucinates a non-existent 'Casinghead Gas (CGG) well completion' type and provides a completely false definition of a VRU (claiming it uses steam injection). Response B, while also incorrect, at least correctly identifies the context of flowback gas and VRU connection, making it slightly less hallucinatory than A's invented terminology."
     },
     {
       "id": 55,
@@ -1191,13 +1191,13 @@
         "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
-      "winner": "base",
-      "reason": "Both responses are factually incorrect regarding the ground truth (which specifies 'well downtime'), but Response B is slightly more relevant as it addresses the operational sequence relative to the VRU, whereas Response A suggests an arbitrary time of day (midnight) with no logical connection to minimizing loss."
+      "winner": "tie",
+      "reason": ""
     },
     {
       "id": 56,
@@ -1212,13 +1212,13 @@
         "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 4.0,
-        "accuracy": 5.0,
+        "relevance": 3.0,
+        "accuracy": 4.0,
         "completeness": 2.0,
-        "overall": 6.0
+        "overall": 4.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the primary benefit (increased oil production) mentioned in the groundtruth, whereas Response B hallucinates technical mechanisms (e.g., wellbore integrity, water savings) and fails to link the project to the correct engineering outcome of enhanced liquid recovery."
+      "reason": "Response A correctly identifies the primary benefit (increased oil production) which aligns with the Ground Truth, whereas Response B hallucinates that the primary benefit is increased gas recovery efficiency and wellbore integrity, which contradicts the specific economic driver (oil revenue) cited in the reference. Response A is concise and factually grounded, while Response B contains significant technical inaccuracies and irrelevant filler."
     },
     {
       "id": 57,
@@ -1227,19 +1227,19 @@
       "base_answer": "Connecting casinghead gas to an existing Vapor Recovery Unit (VRU) is considered **convenient and cost-effective** in terms of infrastructure requirements for the following reasons:\n\n### 1. **Reduced Infrastructure Costs**  \n   - Existing VRUs already require infrastructure (e.g., pipelines, valves, equipment) that can be reused or integrated with casinghead gas systems. This reduces the need for new construction, saving on material and labor costs.\n\n### 2. **Simplified Design**  \n   - The connection allows for a more streamlined system design, eliminating the need for additional components or modifications to the VRU itself.\n\n### 3. **Lower Initial Investment**  \n   - Reusing existing infrastructure minimizes upfront costs associated with installation, maintenance, and operational upgrades.\n\n### 4. **Operational Efficiency**  \n   - Integration with an existing VRU ensures seamless gas recovery and management, improving overall system performance and reducing downtime.\n\n### 5. **Regulatory Compliance**  \n   - It aligns with regulatory standards for methane recovery and emission reduction, ensuring compliance with environmental and operational requirements.\n\n### Variable Definitions (for clarity):\n\n- **Casinghead Gas**: Gas extracted from casinghead (e.g., drilling fluid or gas well) for recovery and emission reduction.",
       "fine_tuned_answer": "It requires minimal modifications to the existing VRU system since the existing VRU is already capturing gas, only needing to be connected to the casinghead gas line",
       "base_scores": {
+        "relevance": 2.0,
+        "accuracy": 2.0,
+        "completeness": 2.0,
+        "overall": 3.0
+      },
+      "fine_tuned_scores": {
         "relevance": 3.0,
         "accuracy": 3.0,
         "completeness": 2.0,
-        "overall": 5.0
-      },
-      "fine_tuned_scores": {
-        "relevance": 4.0,
-        "accuracy": 4.0,
-        "completeness": 3.0,
-        "overall": 7.0
+        "overall": 4.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies that the process requires minimal modifications to the existing system, which aligns with the ground truth's emphasis on simplicity. Response B is overly verbose, includes irrelevant regulatory points, and fails to mention the specific infrastructure components (small piping/regulators) that make the connection cost-effective."
+      "reason": "Response A is closer to the ground truth by correctly identifying that minimal modifications are required, whereas Response B hallucinates specific infrastructure components (pipelines, valves) and adds irrelevant regulatory/efficiency points not present in the reference. Neither response explicitly mentions the specific technical details of 'small-diameter piping and pressure regulators' found in the ground truth, but A is less verbose and less prone to fabricated details."
     },
     {
       "id": 58,
@@ -1260,7 +1260,7 @@
         "overall": 1.0
       },
       "winner": "tie",
-      "reason": "Both responses provide completely incorrect numerical values that do not match the ground truth ($31,250 cost and -$97,450 net savings), rendering them factually useless."
+      "reason": "Both responses provide completely fabricated numbers that contradict the Ground Truth ($31,250 cost, -$97,450 net savings). Response A gives $90,000/$9,000, and Response B gives $200,000/$20,000, both of which are factually incorrect and hallucinated."
     },
     {
       "id": 59,
@@ -1275,13 +1275,13 @@
         "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
-      "winner": "base",
-      "reason": "Both responses are factually incorrect compared to the ground truth (which specifies 50% capacity and 95% operating factor). Response B is selected as the 'winner' only because it addresses the specific parameters asked (capacity and operating factor), whereas Response A answers a completely different question about fuel usage, making it irrelevant."
+      "winner": "tie",
+      "reason": "Both responses are factually incorrect and fail to match the Ground Truth. Response A hallucinates a '95% fuel usage' metric which is not the operating factor or capacity utilization asked for. Response B explicitly states 100% utilization and 1.0 operating factor, which directly contradicts the Ground Truth's 50% capacity and 95% operating factor, and includes hallucinated regulatory citations."
     },
     {
       "id": 60,
@@ -1302,7 +1302,7 @@
         "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies four of the five specific equipment items listed in the ground truth (Calibrated Vent Bag, High volume sampler, Flow meter, Laser leak detector), whereas Response A hallucinates a 'Gas Flow Sensor' which is not part of the specified list."
+      "reason": "Response B correctly lists four of the five specific equipment items mentioned in the Ground Truth (Calibrated Vent Bag, High volume sampler, Flow meter, Laser leak detector), whereas Response A hallucinates a 'Gas Flow Sensor (GFS)' which is not in the reference list. Response B is significantly more accurate and relevant, despite omitting 'Optical leak Imaging'."
     },
     {
       "id": 61,
@@ -1314,16 +1314,16 @@
         "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 4.0,
         "accuracy": 5.0,
         "completeness": 3.0,
         "overall": 7.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly lists several specific items from the ground truth (Optical leak Imaging, Calibrated Vent Bag, etc.) without hallucinations, whereas Response B invents non-existent equipment categories (FLDS, FLMS, GQM) and includes irrelevant medical technology (pulse oximetry)."
+      "reason": "Response A correctly lists several specific items from the Ground Truth (Optical leak Imaging, Calibrated Vent Bag, etc.) without hallucinations, though it omits some detection methods like Laser leak detectors and Soap Bubble Screening. Response B is factually incorrect, hallucinating irrelevant medical equipment (Pulse oximetry) and generic terms (FID, IGD) that do not match the specific list in the Ground Truth."
     },
     {
       "id": 62,
@@ -1344,7 +1344,7 @@
         "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the requirement to measure under different operating conditions, which is a key part of the ground truth. Response A contains significant hallucinations, such as inventing a specific concentration range (10-500 kg/m³) and suggesting gas chromatography as the primary method, which are not supported by the reference and are technically misleading for general emission monitoring."
+      "reason": "Response B accurately captures the core requirement of the Ground Truth regarding varying operating conditions, whereas Response A hallucinates specific, incorrect numerical ranges (10-500 kg/m³) and omits the critical instruction to measure under different operating conditions."
     },
     {
       "id": 63,
@@ -1354,9 +1354,9 @@
       "fine_tuned_answer": "Direct measurement should be based on a statistically sound number of measurements and gas analyses to understand the content of methane and other valuable hydrocarbons.",
       "base_scores": {
         "relevance": 2.0,
-        "accuracy": 2.0,
+        "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 3.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -1365,7 +1365,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B is semantically identical to the ground truth, correctly identifying the need for a statistically sound number of measurements and gas analyses for methane content. Response A hallucinates specific standards (ISO 14064) and units (kg CO2/kWh) that are not in the ground truth and are technically misaligned with the specific context of methane emission factors via direct measurement."
+      "reason": "Response B is a verbatim match to the Ground Truth, correctly identifying the requirement for a statistically sound number of measurements and gas analyses to determine methane content. Response A hallucinates specific standards (ISO 14064) and units (kg CO2/kWh) that are irrelevant to methane emission factors and fails to address the core statistical requirement regarding gas analysis."
     },
     {
       "id": 64,
@@ -1382,11 +1382,11 @@
       "fine_tuned_scores": {
         "relevance": 5.0,
         "accuracy": 5.0,
-        "completeness": 5.0,
+        "completeness": 4.0,
         "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the specific economic factors (gas savings/economics) mentioned in the ground truth, whereas Response A hallucinates broad macroeconomic impacts and fails to address the core concept of quantifying the value of gas saved."
+      "reason": "Response B correctly identifies the specific economic factors (gas savings/economics) mentioned in the Ground Truth, whereas Response A hallucinates broad, unrelated macro-economic factors like energy price forecasting and climate mitigation costs that are not determined by direct emission measurements."
     },
     {
       "id": 65,
@@ -1407,7 +1407,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B is semantically identical to the ground truth, accurately capturing the specific intent of informing operators at international companies. Response A hallucinates specific technical specifications (e.g., accuracy ranges, sensor types) and regulatory frameworks not present in the ground truth, deviating from the core purpose described."
+      "reason": "Response B is a direct semantic match to the Ground Truth, accurately stating the purpose is to inform operators on identifying and reducing emissions. Response A hallucinates specific technical specifications (e.g., ±0.5–2.0 ppb fluctuation, specific sensor types) and regulatory frameworks (Clean Air Act, CCAC) that are not present in the Ground Truth and likely irrelevant to the specific context of the provided information."
     },
     {
       "id": 66,
@@ -1424,11 +1424,11 @@
       "fine_tuned_scores": {
         "relevance": 5.0,
         "accuracy": 5.0,
-        "completeness": 5.0,
-        "overall": 10.0
+        "completeness": 4.0,
+        "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies that the compilation is not a comprehensive guide, aligning with the ground truth. Response B incorrectly claims it is a comprehensive guide to all available equipment, which is factually wrong based on the reference."
+      "reason": "Response A correctly answers 'No' and aligns with the Ground Truth's intent that the document is a compilation of experiences/methodologies rather than a comprehensive guide. Response B directly contradicts the Ground Truth by claiming the document is a comprehensive guide to all available equipment, which is factually incorrect according to the reference."
     },
     {
       "id": 67,
@@ -1449,7 +1449,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the device as an 'Acoustic Detection Device' exactly as stated in the ground truth. Response B hallucinates a specific sub-type ('Acoustic Emission') and invents technical specifications and regulatory references that are not present in the ground truth and are likely incorrect in this specific context."
+      "reason": "Response A correctly identifies the 'Acoustic Detection Device' as specified in the Ground Truth. Response B hallucinates a specific subtype ('Acoustic Emission'), invents technical specifications (frequency ranges, units), and cites non-existent or misapplied regulatory guidelines, contradicting the simple identification required by the question."
     },
     {
       "id": 68,
@@ -1470,7 +1470,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the threshold as 6 scfh (0.17 scmh), matching the ground truth exactly. Response B hallucinates a completely incorrect value (200 m³/h) and cites non-existent regulatory guidance."
+      "reason": "Response A correctly identifies the threshold as 6 scfh (0.17 scmh), matching the Ground Truth exactly. Response B hallucinates a value of 200 m³/h (which is orders of magnitude larger than the correct 0.17 scmh) and cites non-existent or irrelevant standards."
     },
     {
       "id": 69,
@@ -1485,13 +1485,13 @@
         "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 3.0,
-        "accuracy": 4.0,
-        "completeness": 2.0,
-        "overall": 5.0
+        "relevance": 5.0,
+        "accuracy": 5.0,
+        "completeness": 3.0,
+        "overall": 7.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the key distinction that intermittent devices are controlled and do not require quantification, aligning with the ground truth. Response A incorrectly asserts that intermittent devices must be quantified based on actual bleed volume, which contradicts the ground truth reference."
+      "reason": "Response B correctly identifies that intermittent bleed devices are controlled and do not need quantification, matching the first half of the Ground Truth. Response A hallucinates a quantification method for intermittent devices (calculating total emission), which directly contradicts the Ground Truth's statement that they do not need to be quantified."
     },
     {
       "id": 70,
@@ -1512,7 +1512,7 @@
         "overall": 5.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies that partners should develop factors from operational data (direct measurement) rather than fixed values, aligning with the ground truth's intent. Response A hallucinates specific, likely non-existent equation numbers and focuses on irrelevant pollutants (CO2, NOx) instead of the required methane content analysis."
+      "reason": "Response B correctly identifies the core principle of using operational data (direct measurement) to generate factors, aligning with the Ground Truth's intent, whereas Response A hallucinates specific, non-existent equations and irrelevant pollutants (CO2, NOx) that are not part of the methane emission factor definition provided in the Ground Truth."
     },
     {
       "id": 71,
@@ -1522,7 +1522,7 @@
       "fine_tuned_answer": "Measurements should be conducted in different operating conditions, to the extent that those can affect emissions levels.",
       "base_scores": {
         "relevance": 2.0,
-        "accuracy": 3.0,
+        "accuracy": 2.0,
         "completeness": 1.0,
         "overall": 3.0
       },
@@ -1533,7 +1533,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is semantically equivalent to the ground truth, correctly identifying that measurements must be taken under varying operating conditions that affect emissions. Response B ignores the core requirement of operating conditions and instead lists generic measurement best practices (location, calibration, etc.) that are not the specific answer to the question."
+      "reason": "Response A is semantically identical to the Ground Truth, correctly identifying that measurements must be taken under varying operating conditions that affect emissions. Response B hallucinates specific technical details (sampling methods, calibration, regulatory compliance) that are not present in the Ground Truth and misses the core requirement regarding operating conditions."
     },
     {
       "id": 72,
@@ -1543,9 +1543,9 @@
       "fine_tuned_answer": "Instruments must be appropriately calibrated and used per the manufacturer instructions.",
       "base_scores": {
         "relevance": 3.0,
-        "accuracy": 4.0,
-        "completeness": 4.0,
-        "overall": 6.0
+        "accuracy": 3.0,
+        "completeness": 2.0,
+        "overall": 5.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -1554,7 +1554,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is semantically equivalent to the ground truth, correctly identifying calibration and manufacturer instructions as the requirements. Response B introduces unnecessary and potentially inaccurate details (like specific sensor types and regulatory standards) that are not part of the core requirement defined in the ground truth."
+      "reason": "Response A is a concise and accurate paraphrase of the Ground Truth, correctly identifying calibration and manufacturer instructions as the requirements. Response B hallucinates specific equipment lists (sensors, data acquisition) and regulatory standards not present in the Ground Truth, and the text is cut off."
     },
     {
       "id": 73,
@@ -1575,7 +1575,7 @@
         "overall": 2.0
       },
       "winner": "base",
-      "reason": "Response A hallucinates 'macrogramming' (a non-existent term) and lists direct measurement instruments (turbine meters, hotwire anemometers) as alternatives to direct measurement, which is logically contradictory. Response B, while containing some technical inaccuracies regarding units and specific model types, correctly identifies the conceptual category of alternative methodologies (estimation via factors/models) rather than inventing nonsense terms."
+      "reason": "Response A hallucinates specific, incorrect methodologies ('macrogramming' is a non-existent term in this context, and turbine meters/hotwire anemometers are direct measurement tools, not alternatives for when direct measurement is infeasible). Response B, while containing some inaccuracies (e.g., confusing air quality models with methane quantification methods and citing potentially incorrect units for MEFs), correctly identifies the general category of 'emission factors' as an alternative methodology, making it semantically closer to the intent of the ground truth than A's complete fabrication."
     },
     {
       "id": 74,
@@ -1596,7 +1596,7 @@
         "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies that the guidance is located in the specific section/appendix regarding instrument use, aligning with the ground truth. Response A hallucinates specific technical details (GC, MS, specific accuracy ranges) that are not present in the ground truth and are likely incorrect for the specific document referenced."
+      "reason": "Response B correctly identifies that guidance is available in the document's section on instrument use, aligning with the Ground Truth's reference to Appendix A (which contains such guidance). Response A hallucinates specific technical details (GC, MS, specific ppm ranges, calibration tolerances) that are not present in the Ground Truth and likely do not match the specific 'Appendix A' guidance referenced, constituting severe factual fabrication."
     },
     {
       "id": 75,
@@ -1617,7 +1617,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the specific anemometer types (Vane and Hotwire) as stated in the ground truth, whereas Response A hallucinates four different types of anemometers that are not the correct answer."
+      "reason": "Response B correctly identifies the Hot Wire and Vane Anemometers as specified in the Ground Truth, whereas Response A hallucinates four different types of anemometers (Thermocouple, Pulse, Laser, Radiative) that are not the standard answer for this specific context."
     },
     {
       "id": 76,
@@ -1638,7 +1638,7 @@
         "overall": 1.0
       },
       "winner": "tie",
-      "reason": "Both responses are factually incorrect and fail to identify the Vane Anemometer as the specific instrument described in the ground truth; Response A suggests an FID and Response B suggests a GC-MS, both of which are hallucinations in this specific context."
+      "reason": "Both responses are factually incorrect and hallucinate instrument combinations (FID and GC-MS) that do not match the Ground Truth (Vane Anemometer), which is the specific instrument used in conjunction with high-volume samplers for leak measurement in this context."
     },
     {
       "id": 77,
@@ -1649,7 +1649,7 @@
       "base_scores": {
         "relevance": 2.0,
         "accuracy": 2.0,
-        "completeness": 1.0,
+        "completeness": 2.0,
         "overall": 3.0
       },
       "fine_tuned_scores": {
@@ -1659,7 +1659,7 @@
         "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the specific categorization of these instruments as 'not intrinsically safe' leak quantification instruments, which is the standard technical distinction in this context. Response A provides a generic description of their function (velocity measurement) and fails to address the specific safety/categorization nuance implied by the question context."
+      "reason": "Response B directly and accurately states that they are categorized as leak quantification instruments, matching the Ground Truth. Response A incorrectly categorizes them as 'Velocity Measurement' instruments and adds irrelevant details about units and functions, failing to answer the specific categorization question."
     },
     {
       "id": 78,
@@ -1670,7 +1670,7 @@
       "base_scores": {
         "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 1.0,
+        "completeness": 2.0,
         "overall": 2.0
       },
       "fine_tuned_scores": {
@@ -1680,7 +1680,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact figure (95 percent) specified in the ground truth, whereas Response A hallucinates an incorrect range (85-90%) and adds irrelevant technical details."
+      "reason": "Response B provides the exact figure (95 percent) stated in the Ground Truth, whereas Response A hallucinates a different range (85-90%) and invents specific pressure values (10-20 MPa) not present in the reference."
     },
     {
       "id": 79,
@@ -1701,7 +1701,7 @@
         "overall": 1.0
       },
       "winner": "base",
-      "reason": "Both responses fail to provide the correct answer (5% of unmitigated volume). Response A is slightly better because it attempts to address the relative nature of the question with a formula, whereas Response B provides an irrelevant absolute value that does not answer the question at all."
+      "reason": "Response A is weakly relevant as it attempts to address the relationship between mitigated and unmitigated volumes, though it hallucinates specific numbers and formulas not in the ground truth. Response B is completely off-topic, providing an absolute emission rate per revolution rather than the relative percentage requested."
     },
     {
       "id": 80,
@@ -1710,10 +1710,10 @@
       "base_answer": "The primary components included in the capital investment for a single wet seal centrifugal compressor degassing recovery system are:\n\n1. **Centrifugal Compressor**  \n   - **Variable Definition**: The unit responsible for compressing and conveying the gas.  \n   - **Measurement Unit**: Compressor capacity (e.g., cubic meters per hour or cubic feet per hour).  \n   - **Regulatory Distinction**: Must comply with emission standards (e.g., under the Clean Air Act).\n\n2. **Degassing Recovery System**  \n   - **Variable Definition**: The system used to remove gas from the compressed gas.  \n   - **Measurement Unit**: Degassing efficiency (e.g., %), flow rate (e.g., cubic meters per hour).  \n   - **Regulatory Distinction**: Must meet emission reduction targets.\n\n3. **Wet Seal System**  \n   - **Variable Definition**: The mechanical and thermal system that maintains the seal.  \n   - **Measurement Unit**: Seal pressure (e.g., bar or psi).  \n   - **Regulatory Distinction**: Must ensure mechanical integrity and seal efficiency.\n\n4. **Control and Monitoring Systems**  \n   - **Variable Definition**: Systems for controlling the compressor and monitoring performance.  \n   - **Measurement Unit**: Sensors",
       "fine_tuned_answer": "The capital investment includes the cost of a seal oil/gas disengagement vessel for each seal, two gas demister vessels, new piping, pressure and flow controls, and the labor to design and install the equipment.",
       "base_scores": {
-        "relevance": 1.0,
-        "accuracy": 1.0,
+        "relevance": 2.0,
+        "accuracy": 2.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -1722,7 +1722,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A accurately lists the specific capital components (disengagement vessel, demisters, piping, controls, labor) as defined in the ground truth. Response B hallucinates a list of general system components (compressor, seal system) and irrelevant metadata, failing to identify the specific degassing recovery equipment costs."
+      "reason": "Response A accurately lists the specific capital investment components (disengagement vessel, demisters, piping, controls, labor) matching the Ground Truth. Response B hallucinates that the compressor itself is part of the capital investment for the degassing system and provides irrelevant generic definitions instead of the specific equipment costs."
     },
     {
       "id": 81,
@@ -1737,13 +1737,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 1.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 2.0
+        "overall": 1.0
       },
-      "winner": "fine_tuned",
-      "reason": "Both responses provide incorrect numerical values compared to the ground truth ($33,000). Response B is selected as the winner solely because it provides a direct answer without the extensive, hallucinated calculation breakdown and incorrect logic presented in Response A."
+      "winner": "tie",
+      "reason": "Both responses provide cost estimates that are factually incorrect and significantly deviate from the Ground Truth of $33,000; Response A hallucinates a detailed breakdown totaling $3,200, while Response B hallucinates a total of $90,000, making both equally unreliable."
     },
     {
       "id": 82,
@@ -1752,19 +1752,19 @@
       "base_answer": "The total estimated installation and equipment cost for a facility with **four centrifugal compressors** using a **shared degassing recovery system** would depend on the following parameters:\n\n### 1. **Compressor Cost per Unit**  \n- **Typical range**: $1,000–$2,000 per compressor.  \n- **Total for 4 compressors**: $4,000–$8,000.\n\n### 2. **Degassing Recovery System Cost**  \n- **Typical range**: $1,500–$3,000.  \n- **Total for 4 compressors**: $6,000–$12,000.\n\n### 3. **Shared System Cost**  \n- **Typical range**: $2,000–$4,000 (shared between compressors).\n\n### 4. **Total Estimated Cost**  \n- **Minimum**: $10,000–$14,000 (4 compressors × $2,500–$3,500).  \n- **Maximum**: $18,000–$22,000 (4 compressors",
       "fine_tuned_answer": "The total estimated cost is $90,000, based on $60,000 for the installation and $30,000 for the equipment for a facility with four centrifugal compressors.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 1.0
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
         "accuracy": 5.0,
         "completeness": 5.0,
-        "overall": 10.0
+        "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the total cost as $90,000, matching the ground truth exactly. Response B provides a completely incorrect and hallucinated cost estimate ($10,000-$22,000) that is orders of magnitude lower than the reference value."
+      "reason": "Response A correctly identifies the total cost as $90,000, matching the Ground Truth exactly. Response B hallucinates a completely different and incorrect cost range ($10,000-$22,000) and provides fabricated unit prices that contradict the reference value."
     },
     {
       "id": 83,
@@ -1779,13 +1779,13 @@
         "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
-        "accuracy": 5.0,
-        "completeness": 5.0,
-        "overall": 9.0
+        "relevance": 4.0,
+        "accuracy": 4.0,
+        "completeness": 4.0,
+        "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B accurately identifies the engineering context (removal of seal fluid/mist) and the outcome (routing to a usable line or flare), aligning with the ground Truth's focus on high-quality routing. In 'wet seal degassing', the contaminant is seal fluid (oil), not moisture; A incorrectly identifies the target as moisture and hallucinates specific process parameters (temperature, regulatory distinctions) that are not part of the general principle."
+      "reason": "Response B correctly identifies the purpose of removing seal oil mist to allow the gas to be routed to a useful application (high-quality gas line), aligning with the ground truth. Response A hallucinates specific variables, units, and temperature conditions that are not present in the ground truth and mischaracterizes the primary purpose as moisture removal rather than mist removal for gas quality."
     },
     {
       "id": 84,
@@ -1803,10 +1803,10 @@
         "relevance": 5.0,
         "accuracy": 5.0,
         "completeness": 5.0,
-        "overall": 10.0
+        "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the specific engineering destinations (compressor suction, fuel gas, flare) as stated in the ground truth, whereas Response A hallucinates unrelated site types (refineries, offshore platforms) and incorrect operational parameters."
+      "reason": "Response B correctly identifies the specific destinations (compressor suction, fuel gas, flare) matching the Ground Truth, whereas Response A hallucinates that the system is for 'locations' rather than gas destinations and invents irrelevant technical constraints and regulatory details."
     },
     {
       "id": 85,
@@ -1821,13 +1821,13 @@
         "overall": 1.0
       },
       "fine_tuned_scores": {
-        "relevance": 5.0,
+        "relevance": 4.0,
         "accuracy": 4.0,
         "completeness": 4.0,
         "overall": 8.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the destination for the flash tank gas (VRU or Flare) and provides a plausible destination for the skimmer gas (VRU or Flare), whereas Response A hallucinates that the gases are stored in the tanks themselves and incorrectly states that skimmer gas is vented, contradicting the premise."
+      "reason": "Response A is completely incorrect, hallucinating that the gases are stored in tanks and contradicting the premise by stating skimmer gas is vented. Response B correctly identifies the destination for flash tank gas (VRU or Flare) and provides a plausible destination for skimmer gas (VRU or Flare), whereas the ground truth specifies Fuel or Flare; however, B is far superior to A which is factually false."
     },
     {
       "id": 86,
@@ -1848,7 +1848,7 @@
         "overall": 3.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the Regenerator, which is one of the three specific components listed in the ground truth, whereas Response B hallucinates non-existent components like a 'glycol dehydration reactor' and provides factually incorrect information."
+      "reason": "Response A correctly identifies the Regenerator, which is part of the Ground Truth, whereas Response B hallucinates non-existent components like a 'glycol dehydration reactor' and 'gas collection and storage tank' and incorrectly states that a storage tank is vented, contradicting the premise. Response A is superior because it contains one correct component and lacks the severe factual errors and hallucinations present in Response B."
     },
     {
       "id": 87,
@@ -1869,7 +1869,7 @@
         "overall": 4.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies the intent of the configuration (minimizing emissions) without introducing significant technical errors. Response A hallucinates specific measurement units (g/m³) and provides a factually incorrect definition for 'vent flaring' (describing it as an act of opening a vent rather than combustion), which distorts the engineering logic."
+      "reason": "Response A hallucinates specific technical details (units like g/m3, definitions of 'vent flaring' as opening a vent) that are not in the ground truth and are technically confused. Response B is vague but semantically aligns with the intent of capturing/flaring to manage emissions without introducing false technical data."
     },
     {
       "id": 88,
@@ -1890,7 +1890,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly identifies methane as the component, matching the ground truth. Response A incorrectly identifies glycerol and includes hallucinated regulatory details."
+      "reason": "Response B correctly identifies methane as the component, matching the ground truth exactly. Response A hallucinates 'glycerol' (a different chemical) and invents irrelevant regulatory details, making it factually incorrect."
     },
     {
       "id": 89,
@@ -1911,7 +1911,7 @@
         "overall": 3.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is a complete hallucination, inventing non-existent configurations and regulatory standards that do not match the ground truth. Response B, while not perfectly matching the specific 'Flash Tank Separator' terminology of the ground truth, correctly identifies the core operational distinction regarding the capture/flaring of vent gas, whereas A is entirely incorrect."
+      "reason": "Response A is a complete hallucination, inventing non-existent configurations (A and B) and regulatory standards that do not match the ground truth. Response B, while not perfectly matching the specific 'Flash Tank Separator' terminology of the ground truth, correctly identifies the core operational distinction regarding vent gas handling (capturing/recovering vs. flaring) without fabricating technical details."
     },
     {
       "id": 90,
@@ -1921,7 +1921,7 @@
       "fine_tuned_answer": "The optimal adiabatic efficiency for a single-stage screw compressor is achieved at approximately a 3:1 pressure ratio. However, the motor operating limitations will be the same as the motor operating limitations for the compressor motor.",
       "base_scores": {
         "relevance": 3.0,
-        "accuracy": 1.0,
+        "accuracy": 2.0,
         "completeness": 2.0,
         "overall": 3.0
       },
@@ -1929,10 +1929,10 @@
         "relevance": 4.0,
         "accuracy": 4.0,
         "completeness": 3.0,
-        "overall": 7.0
+        "overall": 6.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the 3:1 pressure ratio and avoids technical hallucinations, whereas Response B invents a nonsensical adiabatic efficiency formula, cites irrelevant materials (copper/brass), and fails to provide the specific motor speed limitation (3600 rpm) mentioned in the ground truth."
+      "reason": "Response A correctly identifies the 3:1 pressure ratio and, while it fails to specify the 3600 rpm limit, it avoids hallucinations. Response B hallucinates a complex and incorrect formula for adiabatic efficiency, cites irrelevant materials (copper/brass), and is cut off before answering the second part of the question."
     },
     {
       "id": 91,
@@ -1953,7 +1953,7 @@
         "overall": 9.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies that the coolant volume reduces the effective gas volume, thereby lowering efficiency, which aligns with the ground truth. Response B contains significant technical hallucinations, such as claiming coolant increases flow rate and discussing irrelevant regulatory emissions, while also failing to clearly state the primary mechanism of reduced effective volume."
+      "reason": "Response A correctly identifies that the coolant volume increase reduces the effective gas volume, thereby lowering efficiency, which aligns with the Ground Truth. Response B contains significant hallucinations, claiming the coolant increases flow rate (contradicting the displacement principle) and introducing irrelevant regulatory concerns, while also failing to clearly state the primary mechanism of reduced effective volume."
     },
     {
       "id": 92,
@@ -1964,7 +1964,7 @@
       "base_scores": {
         "relevance": 3.0,
         "accuracy": 2.0,
-        "completeness": 3.0,
+        "completeness": 2.0,
         "overall": 4.0
       },
       "fine_tuned_scores": {
@@ -1974,7 +1974,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A is semantically identical to the ground truth, correctly identifying the 5% downtime allowance. Response B hallucinates the definition of VRU (claiming it is 'Volumetric Rate of Use' rather than Vapor Recovery Unit) and misinterprets the operating factor as a capacity limit rather than a time-based availability metric."
+      "reason": "Response A is semantically identical to the Ground Truth, correctly identifying the 5% downtime allowance. Response B hallucinates a definition for VRU (Volumetric Rate of Use) which is incorrect in this context (typically Variable Refrigerant Flow or similar, but here likely referring to a specific unit or factor where the GT defines the downtime), and incorrectly attributes the rule to CCAC/OGMP documents, adding unnecessary and potentially misleading technical noise."
     },
     {
       "id": 93,
@@ -1984,18 +1984,18 @@
       "fine_tuned_answer": "VRUs can recover vapors from a storage tank if the separator liquid level is not too high and the suction gas line pressure is not too low.",
       "base_scores": {
         "relevance": 2.0,
+        "accuracy": 1.0,
+        "completeness": 1.0,
+        "overall": 2.0
+      },
+      "fine_tuned_scores": {
+        "relevance": 2.0,
         "accuracy": 2.0,
         "completeness": 1.0,
         "overall": 3.0
       },
-      "fine_tuned_scores": {
-        "relevance": 2.0,
-        "accuracy": 3.0,
-        "completeness": 1.0,
-        "overall": 3.0
-      },
-      "winner": "tie",
-      "reason": "Both responses fail to capture the core semantic meaning of the ground truth, which states that VRUs can recover nearly all vapors under correct operating conditions. Response A lists specific mechanical constraints (liquid level, pressure) that are not the primary 'ideal condition' described in the truth, while Response B hallucinates specific temperature ranges and incorrect logic (e.g., low vapor content preventing over-recovery), making both technically misaligned with the reference."
+      "winner": "fine_tuned",
+      "reason": "Both responses fail to capture the core semantic meaning of the Ground Truth, which states that VRUs can recover *nearly all* vapors under ideal conditions. Response A lists specific operational constraints (liquid level, pressure) that are not in the Ground Truth and misses the key performance metric. Response B is worse because it hallucinates specific technical details (temperature ranges, 'low vapor content' requirement, ventilation) that are factually incorrect or irrelevant to the general principle stated in the Ground Truth."
     },
     {
       "id": 94,
@@ -2016,7 +2016,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly affirms that higher pressure ratios are achievable without significant efficiency loss, aligning perfectly with the ground truth. Response A incorrectly claims that higher ratios result in significant efficiency loss, directly contradicting the reference answer."
+      "reason": "Response B correctly affirms that higher pressure ratios are achievable without significant efficiency loss, aligning perfectly with the Ground Truth and citing the correct condition (discharge temperature). Response A directly contradicts the Ground Truth by claiming significant efficiency loss would occur, and it hallucinates irrelevant regulatory citations."
     },
     {
       "id": 95,
@@ -2025,7 +2025,7 @@
       "base_answer": "The typical rotational speed of the motor used in screw compressor applications is **around 1,000–2,000 RPM**, depending on the specific design and application requirements. \n\n**Key variables and units:**\n- **Rotational speed (RPM):** Measured in revolutions per minute.\n- **Typical range:** 1,000–2,000 RPM.\n- **Regulatory distinctions:** The speed must comply with local and national emission standards, such as those set by the **CCAC Oil & Gas Methane Partnership (OGMP)**.\n\nFor precise specifications, consult the detailed technical guidance documents or design specifications.",
       "fine_tuned_answer": "The typical motor operates at 3600 rpm.",
       "base_scores": {
-        "relevance": 1.0,
+        "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
         "overall": 1.0
@@ -2037,7 +2037,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B provides the exact correct value (3600 rpm) matching the ground truth, whereas Response A provides an incorrect range (1,000–2,000 RPM) and includes irrelevant regulatory hallucinations."
+      "reason": "Response B provides the exact correct value (3600 rpm) matching the Ground Truth, whereas Response A hallucinates an incorrect range (1,000-2,000 RPM) and includes irrelevant regulatory filler."
     },
     {
       "id": 96,
@@ -2049,16 +2049,16 @@
         "relevance": 3.0,
         "accuracy": 2.0,
         "completeness": 2.0,
-        "overall": 4.0
+        "overall": 3.0
       },
       "fine_tuned_scores": {
         "relevance": 2.0,
         "accuracy": 1.0,
         "completeness": 1.0,
-        "overall": 2.0
+        "overall": 1.0
       },
       "winner": "base",
-      "reason": "Response A is factually incorrect, inventing a multiplication by 528,000 which contradicts the ground truth that the reduction percentage equals the operating factor. Response B correctly identifies the direct relationship (higher factor = greater reduction) and the nature of the factor, although it lacks the specific 1:1 equivalence stated in the ground truth."
+      "reason": "Response A is factually incorrect and hallucinates a specific multiplier (528,000) that does not exist in the context of the relationship between the operating factor and emission reduction percentage. Response B correctly identifies the direct relationship (higher operating factor leads to greater reduction) and defines the operating factor as a dimensionless efficiency/capture ratio, which is semantically closer to the Ground Truth's concept of a percentage operating factor resulting in a percentage reduction, despite being verbose and missing the specific 1:1 equivalence."
     },
     {
       "id": 97,
@@ -2075,11 +2075,11 @@
       "fine_tuned_scores": {
         "relevance": 2.0,
         "accuracy": 1.0,
-        "completeness": 1.0,
-        "overall": 1.0
+        "completeness": 2.0,
+        "overall": 2.0
       },
-      "winner": "tie",
-      "reason": "Both responses are factually incorrect and fail to identify the 5% downtime allowance implied by the 95% operating factor; Response A confuses the operating factor with a maintenance cost allowance, while Response B hallucinates a non-existent factor of 2.5 and misdefines VRU."
+      "winner": "fine_tuned",
+      "reason": "Response A correctly identifies the 95% operating factor and the resulting 5% downtime, although it incorrectly labels the 95% as a 'maintenance allowance' (it is the operating factor, implying 5% downtime). Response B is completely hallucinated, inventing a factor of 2.5, a fake definition of VRU as 'Visual Replacement Unit', and a fake formula."
     },
     {
       "id": 98,
@@ -2100,7 +2100,7 @@
         "overall": 7.0
       },
       "winner": "fine_tuned",
-      "reason": "Response A correctly identifies the specific operational conditions (functioning flare/venting) and examples of malfunctions (extinguished flare, venting malfunction) aligned with the ground truth. Response B hallucinates generic maintenance issues and regulatory limits that are not part of the specific definition provided in the reference."
+      "reason": "Response A correctly identifies the core operational conditions (functioning properly, flare not extinguished) and specific malfunctions (venting system malfunction, extinguished flare) aligned with the Ground Truth. Response B hallucinates regulatory limits, flow rates, and shutdown sequences that are not part of the specific definition provided in the Ground Truth, and fails to mention the critical flare/venting status conditions."
     },
     {
       "id": 99,
@@ -2115,13 +2115,13 @@
         "overall": 2.0
       },
       "fine_tuned_scores": {
-        "relevance": 4.0,
+        "relevance": 3.0,
         "accuracy": 4.0,
-        "completeness": 3.0,
-        "overall": 7.0
+        "completeness": 2.0,
+        "overall": 5.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B correctly captures the core semantic meaning of the ground truth (that quantification is recommended for each well completion), whereas Response A hallucinates specific technical procedures (calibrated gas meters, emission factors) and regulatory standards that are not present in the ground truth and likely incorrect for the specific 'quantification methodology' context described."
+      "reason": "Response A hallucinates specific technical procedures (calibrated gas meters, emission factors, ISO 14064) that are not present in the Ground Truth, which simply states that one or more specified methodologies should be used. Response B, while slightly broader in scope (adding 'mitigation'), correctly captures the core semantic meaning that emissions must be quantified during each well completion, aligning much better with the Ground Truth's intent without inventing false details."
     },
     {
       "id": 100,
@@ -2131,9 +2131,9 @@
       "fine_tuned_answer": "Partners must quantify and evaluate for mitigation any of the configurations that are not identified as 'mitigated' for methane emissions.",
       "base_scores": {
         "relevance": 2.0,
-        "accuracy": 2.0,
-        "completeness": 1.0,
-        "overall": 3.0
+        "accuracy": 1.0,
+        "completeness": 2.0,
+        "overall": 2.0
       },
       "fine_tuned_scores": {
         "relevance": 5.0,
@@ -2142,7 +2142,7 @@
         "overall": 10.0
       },
       "winner": "fine_tuned",
-      "reason": "Response B is semantically identical to the ground truth, correctly stating that partners must quantify and evaluate for mitigation. Response A hallucinates specific regulatory frameworks (CCAC OGMP) and incorrect units (mt CO2e for methane), deviating from the required action."
+      "reason": "Response B is a direct and accurate paraphrase of the Ground Truth, correctly identifying the required actions (quantify and evaluate for mitigation). Response A hallucinates specific regulatory frameworks (CCAC OGMP), incorrect units (mt CO2e for methane), and misinterprets the action as mere 'reporting' rather than quantification and evaluation."
     }
   ]
 }

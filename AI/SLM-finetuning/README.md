@@ -12,13 +12,13 @@ Evaluated closed-book across **100 domain questions** (`data/eval/eval_questions
 | :--- | :---: | :---: | :---: |
 | **BLEU** | `0.0106` | **`0.3442`** | `+0.3336` |
 | **ROUGE-L** | `0.1087` | **`0.4834`** | `+0.3747` |
-| **Relevance (1–5)** *(Judge LLM)* | `1.76` | **`3.73`** | `+1.97` |
-| **Overall Score (1–10)** *(Judge LLM)* | `2.08` | **`6.27`** | `+4.19` |
-| **Accuracy (1–5)** *(Judge LLM)* | `1.36` | **`3.42`** | `+2.06` |
-| **Judge Win Rate (%)** | `16.0%` | **`73.0%`** | `+57.0%` |
+| **Relevance (1–5)** *(Judge LLM)* | `1.77` | **`3.48`** | `+1.71` |
+| **Overall Score (1–10)** *(Judge LLM)* | `1.98` | **`6.02`** | `+4.04` |
+| **Accuracy (1–5)** *(Judge LLM)* | `1.28` | **`3.32`** | `+2.04` |
+| **Judge Win Rate (%)** | `11.0%` | **`75.0%`** | `+64.0%` |
 
-- **LLM Judge Head-to-Head Verdict (`qwen/qwen3.8-27b`):** **73** Fine-Tuned Won | **11** Tie | **16** Base Won
-- **Error Analysis Breakdown:** `50` Accurate / On-target (`50.0%`) | `22` Factual error / hallucination (`22.0%`) | `17` Missing numeric/unit precision (`17.0%`) | `11` Too brief / incomplete (`11.0%`)
+- **LLM Judge Head-to-Head Verdict (`qwen/qwen3.8-27b`):** **75** Fine-Tuned Won | **14** Tie | **11** Base Won
+- **Error Analysis Breakdown:** `48` Accurate / On-target (`48.0%`) | `24` Factual error / hallucination (`24.0%`) | `17` Missing numeric/unit precision (`17.0%`) | `11` Too brief / incomplete (`11.0%`)
 
 ---
 

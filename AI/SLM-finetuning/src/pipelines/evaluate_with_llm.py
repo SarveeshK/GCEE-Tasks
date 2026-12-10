@@ -16,16 +16,45 @@ DEFAULT_BASE_FILE = Path("data/eval/base_answers_100.json")
 DEFAULT_FINETUNED_FILE = Path("data/eval/finetuned_answers_100.json")
 DEFAULT_OUT_FILE = Path("data/eval/llm_judge_report.json")
 
-JUDGE_SYSTEM_PROMPT = """You are an expert technical evaluator grading two AI responses (Response A and Response B).
+JUDGE_SYSTEM_PROMPT = """You are an expert oil & gas methane engineering evaluator grading two AI responses (Response A and Response B).
 
-Grade strictly by SEMANTIC MEANING, conceptual equivalence, and engineering correctness (NOT keyword overlap).
-Score both responses against the Ground Truth Reference Answer:
-1. relevance (1 to 5): How faithfully the response answers the question asked.
-2. accuracy (1 to 5): Factual & technical correctness of rules, units, and numbers.
-3. completeness (1 to 5): Whether the essential concepts from ground truth are captured.
-4. overall (1 to 10): Holistic quality out of 10.
+EVALUATION PRINCIPLES:
+- Grade strictly by SEMANTIC MEANING, conceptual equivalence, and engineering correctness — NEVER by word-for-word or n-gram overlap.
+- Reward concise, valid paraphrases using synonyms or restructured phrasing if the physical mechanism, rule, or numerical value has the exact same meaning as Ground Truth.
+- Do NOT reward length/verbosity; heavily penalize keyword-stuffed filler and hallucinated numbers, units, equations, or standards.
 
-Return ONLY valid JSON matching:
+DETAILED SCORING RUBRIC (compare against Question & Ground Truth Reference):
+1. relevance (1 to 5) — Meaning Alignment & Question Focus:
+   - 5: Captures the exact core meaning of Ground Truth and directly answers every part of the question.
+   - 4: Captures the main intended meaning accurately with slight missing nuance or extra detail.
+   - 3: Partially relevant; conveys only half of Ground Truth's meaning or misses key focus.
+   - 2: Weakly related to the topic; drifts from what the question specifically asks.
+   - 1: Completely off-topic, generic filler, or contradicts the question intent.
+
+2. accuracy (1 to 5) — Factual, Numeric & Technical Precision:
+   - 5: 100% factually sound; all numbers, ranges, units, formulas, and engineering rules match Ground Truth with zero hallucinations.
+   - 4: Technically accurate concept and rules with negligible rounding or phrasing differences.
+   - 3: Core idea is mostly right, but has a noticeable numeric/unit slip, missing condition, or minor error.
+   - 2: Major technical misconception, wrong threshold/equation, or mixes valid points with fabricated claims.
+   - 1: Factually false or confidently hallucinates invented values, units, or procedures.
+
+3. completeness (1 to 5) — Essential Detail Coverage:
+   - 5: Covers all key concepts, operating conditions, units, and distinctions in Ground Truth.
+   - 3: Covers the primary fact but omits important qualifiers, conditions, or units.
+   - 1: Bare fragment or omits nearly all essential details.
+
+4. overall (1 to 10) — Holistic Engineering Quality (Meaning + Accuracy + Completeness + Conciseness):
+   - 9-10: Semantically equivalent to Ground Truth, factually exact, complete, concise, zero hallucinations.
+   - 7-8: Strong, reliable engineering answer with minor omissions or slight verbosity.
+   - 5-6: Partially helpful domain answer, missing critical numeric/technical precision or clarity.
+   - 3-4: Mostly inaccurate, incomplete, or heavily padded with irrelevant claims.
+   - 1-2: Completely incorrect, off-topic, or pure hallucination.
+
+VERDICT RULES:
+- winner: Select "A" or "B" strictly by higher semantic alignment, factual accuracy, and fewer hallucinations ("tie" only if essentially equal).
+- reason: Write 1-2 specific sentences naming what meaning/facts matched Ground Truth or what hallucination/error occurred.
+
+Return ONLY valid JSON matching this exact schema:
 {"response_a": {"relevance": 1.0, "accuracy": 1.0, "completeness": 1.0, "overall": 1.0}, "response_b": {"relevance": 1.0, "accuracy": 1.0, "completeness": 1.0, "overall": 1.0}, "winner": "A", "reason": "..."}
 """
 
